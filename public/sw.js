@@ -1,4 +1,4 @@
-const CACHE_NAME = 'auracloud-shell-v1';
+const CACHE_NAME = 'auracloud-shell-v2';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/pwa-192.svg', '/icons/pwa-512.svg'];
 
 self.addEventListener('install', (event) => {
