@@ -1,0 +1,6 @@
+{
+  "name": "Self-Hosted Music Cloud & Audio Ingestion Hub",
+  "description": "Self-hosted private music cloud hub with Range-streaming audio player, library manager, public sharing, and Chrome/Firefox ingestion extension.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
