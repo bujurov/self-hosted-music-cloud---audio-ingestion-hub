@@ -30,6 +30,7 @@ interface AudioPlayerProps {
   repeatMode: 'off' | 'all' | 'one';
   onCycleRepeat: () => void;
   authToken?: string | null;
+  localAudioUrl?: string | null;
 }
 
 export const AudioPlayer: React.FC<AudioPlayerProps> = ({
@@ -47,6 +48,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   repeatMode,
   onCycleRepeat,
   authToken,
+  localAudioUrl,
 }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -71,7 +73,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
     const audio = audioRef.current;
     const token = authToken || localStorage.getItem('auracloud_token') || '';
-    audio.src = `/api/v1/tracks/stream/${currentTrack.id}${token ? `?auth_token=${encodeURIComponent(token)}` : ''}`;
+    audio.src = localAudioUrl || `/api/v1/tracks/stream/${currentTrack.id}${token ? `?auth_token=${encodeURIComponent(token)}` : ''}`;
     audio.playbackRate = playbackRate;
     audio.volume = isMuted ? 0 : volume;
 
@@ -84,7 +86,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       method: 'POST',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     }).catch(() => {});
-  }, [currentTrack?.id, authToken]);
+  }, [currentTrack?.id, authToken, localAudioUrl]);
+
+  useEffect(() => () => {
+    if (localAudioUrl?.startsWith('blob:')) URL.revokeObjectURL(localAudioUrl);
+  }, [localAudioUrl]);
 
   // Handle Play/Pause synchronization
   useEffect(() => {

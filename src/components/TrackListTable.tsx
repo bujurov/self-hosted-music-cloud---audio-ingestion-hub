@@ -29,6 +29,10 @@ interface TrackListTableProps {
   onAddToPlaylist: (playlistId: string, trackId: string) => void;
   onToggleFavorite: (trackId: string) => void;
   currentUser?: any;
+  offlineTrackIds?: Set<string>;
+  downloadProgress?: Record<string, number>;
+  onDownloadOffline?: (track: Track) => void;
+  onRemoveOffline?: (track: Track) => void;
 }
 
 export const TrackListTable: React.FC<TrackListTableProps> = ({
@@ -44,6 +48,10 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
   onAddToPlaylist,
   onToggleFavorite,
   currentUser,
+  offlineTrackIds = new Set(),
+  downloadProgress = {},
+  onDownloadOffline,
+  onRemoveOffline,
 }: TrackListTableProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFormat, setSelectedFormat] = useState<string>('all');
@@ -404,6 +412,21 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
                               onClick={(e) => e.stopPropagation()}
                               className="absolute right-0 top-8 w-48 bg-[#18181b] border border-[#27272a] rounded-lg shadow-2xl py-1 z-50 text-xs text-[#a1a1aa]"
                             >
+                              <button
+                                onClick={() => {
+                                  if (offlineTrackIds.has(track.id)) onRemoveOffline?.(track);
+                                  else onDownloadOffline?.(track);
+                                  setActiveMenuTrackId(null);
+                                }}
+                                disabled={downloadProgress[track.id] !== undefined}
+                                className="w-full px-3 py-2 text-left hover:bg-[#27272a] hover:text-white flex items-center gap-2 disabled:opacity-60"
+                              >
+                                <Download className="w-3.5 h-3.5 text-[#f27d26]" />
+                                <span>{downloadProgress[track.id] !== undefined
+                                  ? `Скачивание ${downloadProgress[track.id]}%`
+                                  : offlineTrackIds.has(track.id) ? 'Удалить офлайн-копию' : 'Скачать офлайн'}</span>
+                              </button>
+
                               <button
                                 onClick={() => {
                                   setActivePlaylistMenuTrackId(

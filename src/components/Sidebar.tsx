@@ -12,6 +12,7 @@ import {
   Radio,
   Sparkles,
   ShieldCheck,
+  Download,
 } from 'lucide-react';
 import { Playlist, ServerStats } from '../types';
 
@@ -46,6 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'artists', label: 'Artists', icon: Mic2 },
     { id: 'albums', label: 'Albums', icon: Disc },
     { id: 'playlists', label: 'Playlists', icon: ListPlus, badge: playlists.length },
+    { id: 'offline', label: 'Доступно офлайн', icon: Download },
     { id: 'extension', label: 'Browser Extension', icon: Chrome, highlight: true },
     { id: 'shares', label: 'Shared Links', icon: Share2 },
     { id: 'settings', label: 'Cloud Storage', icon: HardDrive },

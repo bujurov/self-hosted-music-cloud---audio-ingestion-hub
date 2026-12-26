@@ -18,7 +18,9 @@ import { InviteRegisterView } from './components/InviteRegisterView';
 import { PasswordResetView } from './components/PasswordResetView';
 import { LoginModal } from './components/LoginModal';
 import { PrivateLoginView } from './components/PrivateLoginView';
+import { OfflineTracksView } from './components/OfflineTracksView';
 import { Track, Playlist, ServerStats, User } from './types';
+import { clearOfflineTracks, deleteOfflineTrack, listOfflineTracks, OfflineTrack, saveOfflineTrack } from './offlineLibrary';
 import {
   Sparkles,
   CheckCircle2,
@@ -73,15 +75,28 @@ export default function App() {
       if (res.ok) {
         const data = await res.json();
         setCurrentUser(data.user);
+        localStorage.setItem('auracloud_user', JSON.stringify(data.user));
       } else {
         localStorage.removeItem('auracloud_token');
         setAuthToken(null);
         setCurrentUser(null);
       }
     } catch {
-      localStorage.removeItem('auracloud_token');
-      setAuthToken(null);
-      setCurrentUser(null);
+      const cachedUser = localStorage.getItem('auracloud_user');
+      if (cachedUser) {
+        try {
+          setCurrentUser(JSON.parse(cachedUser) as User);
+        } catch {
+          localStorage.removeItem('auracloud_user');
+          localStorage.removeItem('auracloud_token');
+          setAuthToken(null);
+          setCurrentUser(null);
+        }
+      } else {
+        localStorage.removeItem('auracloud_token');
+        setAuthToken(null);
+        setCurrentUser(null);
+      }
     } finally {
       setIsAuthChecking(false);
     }
@@ -89,6 +104,7 @@ export default function App() {
 
   const handleLoginSuccess = (token: string, user: any) => {
     localStorage.setItem('auracloud_token', token);
+    localStorage.setItem('auracloud_user', JSON.stringify(user));
     setAuthToken(token);
     setCurrentUser(user);
     setIsLoginOpen(false);
@@ -96,7 +112,11 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    if (currentUser) void clearOfflineTracks(currentUser.id).catch(console.error);
+    setOfflineTracks([]);
+    setLocalAudioUrl(null);
     localStorage.removeItem('auracloud_token');
+    localStorage.removeItem('auracloud_user');
     setAuthToken(null);
     setCurrentUser(null);
     setTracks([]);
@@ -121,6 +141,9 @@ export default function App() {
   // Playback state
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [offlineTracks, setOfflineTracks] = useState<OfflineTrack[]>([]);
+  const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
+  const [localAudioUrl, setLocalAudioUrl] = useState<string | null>(null);
   const [queue, setQueue] = useState<Track[]>([]);
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off');
@@ -144,6 +167,9 @@ export default function App() {
   // Load private catalog data ONLY when authenticated
   useEffect(() => {
     if (currentUser && authToken) {
+      listOfflineTracks(currentUser.id).then(setOfflineTracks).catch((error) => {
+        console.error('Could not load offline library:', error);
+      });
       fetchTracks(authToken);
       fetchPlaylists(authToken);
       fetchStats(authToken);
@@ -156,6 +182,55 @@ export default function App() {
       setQueue([]);
     }
   }, [currentUser, authToken]);
+
+  const handleDownloadOffline = async (track: Track) => {
+    if (!currentUser || !authToken || downloadProgress[track.id] !== undefined) return;
+    setDownloadProgress((current) => ({ ...current, [track.id]: 0 }));
+    try {
+      const estimate = await navigator.storage?.estimate?.();
+      if (estimate?.quota && estimate.quota - (estimate.usage || 0) < track.size) {
+        throw new Error('Недостаточно свободного места в хранилище браузера. Освободите место и попробуйте снова.');
+      }
+      const response = await fetch(`/api/v1/tracks/stream/${track.id}?auth_token=${encodeURIComponent(authToken)}`);
+      if (!response.ok || !response.body) throw new Error('Не удалось скачать трек. Проверьте подключение и войдите снова.');
+      const reader = response.body.getReader();
+      const chunks: Uint8Array[] = [];
+      const total = Number(response.headers.get('Content-Length')) || track.size || 0;
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        setDownloadProgress((current) => ({ ...current, [track.id]: total ? Math.min(99, Math.round(received / total * 100)) : 1 }));
+      }
+      const audio = new Blob(chunks, { type: response.headers.get('Content-Type') || 'application/octet-stream' });
+      const saved: OfflineTrack = { userId: currentUser.id, track, audio, savedAt: Date.now(), size: audio.size };
+      await saveOfflineTrack(saved);
+      setOfflineTracks((current) => [...current.filter((item) => item.track.id !== track.id), saved]);
+      showToast(`«${track.title}» сохранён для офлайн-прослушивания`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось сохранить трек офлайн.');
+    } finally {
+      setDownloadProgress((current) => {
+        const next = { ...current };
+        delete next[track.id];
+        return next;
+      });
+    }
+  };
+
+  const handleRemoveOffline = async (track: Track) => {
+    if (!currentUser) return;
+    await deleteOfflineTrack(currentUser.id, track.id);
+    setOfflineTracks((current) => current.filter((item) => item.track.id !== track.id));
+    if (currentTrack?.id === track.id) setLocalAudioUrl(null);
+  };
+
+  const handlePlayOffline = (saved: OfflineTrack) => {
+    handlePlayTrack(saved.track, offlineTracks.map((item) => item.track));
+    setLocalAudioUrl(URL.createObjectURL(saved.audio));
+  };
 
   const fetchTracks = async (token?: string) => {
     const t = token || authToken || localStorage.getItem('auracloud_token');
@@ -219,6 +294,7 @@ export default function App() {
 
   // Playback handlers
   const handlePlayTrack = (track: Track, newQueue?: Track[]) => {
+    setLocalAudioUrl(null);
     setCurrentTrack(track);
     setIsPlaying(true);
     if (newQueue && newQueue.length > 0) {
@@ -529,6 +605,7 @@ export default function App() {
               {activeTab === 'albums' && 'Library / Albums'}
               {activeTab === 'artists' && 'Library / Artists'}
               {activeTab === 'playlists' && 'Library / Playlists'}
+              {activeTab === 'offline' && 'Library / Available Offline'}
               {activeTab === 'extension' && 'Ingestion / Browser Extension'}
               {activeTab === 'shares' && 'Ingestion / Shared Links'}
               {activeTab === 'settings' && 'System / Cloud Storage'}
@@ -614,7 +691,15 @@ export default function App() {
               onAddToPlaylist={handleAddToPlaylist}
               onToggleFavorite={handleToggleFavorite}
               currentUser={currentUser}
+              offlineTrackIds={new Set(offlineTracks.map((item) => item.track.id))}
+              downloadProgress={downloadProgress}
+              onDownloadOffline={handleDownloadOffline}
+              onRemoveOffline={handleRemoveOffline}
             />
+          )}
+
+          {activeTab === 'offline' && (
+            <OfflineTracksView tracks={offlineTracks} onPlay={handlePlayOffline} onRemove={handleRemoveOffline} />
           )}
 
           {activeTab === 'albums' && (
@@ -685,6 +770,7 @@ export default function App() {
         repeatMode={repeatMode}
         onCycleRepeat={handleCycleRepeat}
         authToken={authToken}
+        localAudioUrl={localAudioUrl}
       />
 
       {/* Queue Drawer */}
