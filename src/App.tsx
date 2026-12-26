@@ -205,7 +205,16 @@ export default function App() {
         setDownloadProgress((current) => ({ ...current, [track.id]: total ? Math.min(99, Math.round(received / total * 100)) : 1 }));
       }
       const audio = new Blob(chunks, { type: response.headers.get('Content-Type') || 'application/octet-stream' });
-      const saved: OfflineTrack = { userId: currentUser.id, track, audio, savedAt: Date.now(), size: audio.size };
+      let cover: Blob | undefined;
+      if (track.coverUrl) {
+        try {
+          const coverResponse = await fetch(track.coverUrl);
+          if (coverResponse.ok) cover = await coverResponse.blob();
+        } catch {
+          // A remote cover may disallow cross-origin reads; the track remains downloadable.
+        }
+      }
+      const saved: OfflineTrack = { userId: currentUser.id, track, audio, cover, savedAt: Date.now(), size: audio.size + (cover?.size || 0) };
       await saveOfflineTrack(saved);
       setOfflineTracks((current) => [...current.filter((item) => item.track.id !== track.id), saved]);
       showToast(`«${track.title}» сохранён для офлайн-прослушивания`);
