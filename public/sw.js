@@ -1,9 +1,20 @@
-const CACHE_NAME = 'auracloud-shell-v2';
+const CACHE_NAME = 'auracloud-shell-v3';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/pwa-192.svg', '/icons/pwa-512.svg'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(APP_SHELL.map(async (url) => {
+      try {
+        const response = await fetch(url, { cache: 'reload' });
+        if (response.ok) await cache.put(url, response);
+      } catch {
+        // Keep installing if an optional shell asset is unavailable.
+      }
+    }));
+    if (!(await cache.match('/index.html'))) throw new Error('App shell entry point could not be cached.');
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -22,7 +33,18 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.searchParams.has('auth_token') || request.headers.has('range')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(async () => (await caches.match('/index.html')) || Response.error()));
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put('/index.html', response.clone());
+        }
+        return response;
+      } catch {
+        return (await caches.match('/index.html')) || (await caches.match('/')) || Response.error();
+      }
+    })());
     return;
   }
 
