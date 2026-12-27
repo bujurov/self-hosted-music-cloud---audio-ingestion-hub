@@ -723,18 +723,11 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-4">
-            {isServerOnline === false && (
+            {!isServerOnline && (
               <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-300">
                 offline
               </span>
             )}
-            {isServerOnline !== false && <button
-              onClick={() => setActiveTab('extension')}
-              className="flex items-center gap-2 text-xs text-[#a1a1aa] hover:text-white px-3 py-1.5 rounded-md hover:bg-[#18181b] transition-colors"
-            >
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Extension Active</span>
-            </button>}
 
             {/* Auth User Status Pill */}
             {currentUser ? (

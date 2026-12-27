@@ -1,8 +1,15 @@
 import { execFile } from 'child_process';
 import util from 'util';
 import fs from 'fs';
+import ffmpegPath from 'ffmpeg-static';
+import ffprobe from 'ffprobe-static';
 
 const execFileAsync = util.promisify(execFile);
+const ffprobePath = ffprobe.path;
+
+if (!ffmpegPath || !ffprobePath) {
+  throw new Error('Bundled ffmpeg binaries are unavailable for this platform');
+}
 
 export interface AudioProbeResult {
   duration: number; // in seconds (rounded)
@@ -20,7 +27,7 @@ export async function probeAudioDuration(filePath: string): Promise<AudioProbeRe
   }
 
   try {
-    const { stdout } = await execFileAsync('ffprobe', [
+    const { stdout } = await execFileAsync(ffprobePath, [
       '-v', 'error',
       '-show_entries', 'format=duration,format_name,bit_rate',
       '-of', 'json',
@@ -266,7 +273,7 @@ export function isMpegTsFile(filePath: string): boolean {
 export async function convertTsToCleanMp3(inputPath: string, outputPath: string): Promise<boolean> {
   try {
     console.log('[AudioProbe] Remuxing/transcoding TS stream with ffmpeg ->', outputPath);
-    await execFileAsync('ffmpeg', [
+    await execFileAsync(ffmpegPath, [
       '-y',
       '-i', inputPath,
       '-vn',
