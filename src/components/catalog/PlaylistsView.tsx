@@ -8,7 +8,7 @@ import {
   ArrowLeft,
   Clock,
 } from 'lucide-react';
-import { Playlist, Track } from '../types';
+import { Playlist, Track } from '../../types';
 
 interface PlaylistsViewProps {
   playlists: Playlist[];

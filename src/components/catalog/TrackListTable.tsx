@@ -14,7 +14,7 @@ import {
   Clock,
   ExternalLink,
 } from 'lucide-react';
-import { Track, Playlist } from '../types';
+import { Track, Playlist } from '../../types';
 
 interface TrackListTableProps {
   tracks: Track[];

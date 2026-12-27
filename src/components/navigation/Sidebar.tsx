@@ -14,7 +14,7 @@ import {
   Sparkles,
   ShieldCheck,
 } from 'lucide-react';
-import { Playlist, ServerStats } from '../types';
+import { Playlist, ServerStats } from '../../types';
 
 interface SidebarProps {
   activeTab: string;

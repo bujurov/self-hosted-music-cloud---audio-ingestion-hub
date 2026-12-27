@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Radio, ShieldCheck, UserPlus, Lock, User, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { UserSummary } from '../types';
+import { UserSummary } from '../../types';
 
 interface InviteRegisterViewProps {
   token: string;

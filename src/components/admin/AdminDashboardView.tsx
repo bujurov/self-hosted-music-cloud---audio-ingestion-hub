@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { User, InviteToken } from '../types';
+import { User, InviteToken } from '../../types';
 
 interface AdminDashboardViewProps {
   authToken: string;

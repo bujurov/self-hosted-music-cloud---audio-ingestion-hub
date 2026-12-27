@@ -8,7 +8,7 @@ import {
   Shield,
   ExternalLink,
 } from 'lucide-react';
-import { Track, Playlist } from '../types';
+import { Track, Playlist } from '../../types';
 
 interface ShareModalProps {
   isOpen: boolean;

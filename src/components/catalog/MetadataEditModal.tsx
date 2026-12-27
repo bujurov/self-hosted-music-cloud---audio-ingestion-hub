@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Edit3, X, Check } from 'lucide-react';
-import { Track } from '../types';
+import { Track } from '../../types';
 
 interface MetadataEditModalProps {
   track: Track | null;

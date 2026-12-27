@@ -1,6 +1,6 @@
 import React from 'react';
 import { ListMusic, X, Trash2 } from 'lucide-react';
-import { Track } from '../types';
+import { Track } from '../../types';
 
 interface QueueDrawerProps {
   isOpen: boolean;

@@ -15,7 +15,7 @@ import {
   Share2,
   Radio,
 } from 'lucide-react';
-import { Track } from '../types';
+import { Track } from '../../types';
 
 setWasmUrl(wasmUrl);
 

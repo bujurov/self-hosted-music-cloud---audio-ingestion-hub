@@ -19,7 +19,7 @@ import {
   FileDown,
   Info,
 } from 'lucide-react';
-import { Track } from '../types';
+import { Track } from '../../types';
 
 interface ExtensionHubProps {
   onTrackIngested: (newTrack: Track) => void;

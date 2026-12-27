@@ -8,7 +8,7 @@ import {
   ArrowRight,
   ShieldCheck,
 } from 'lucide-react';
-import { Track, Playlist, ShareLink } from '../types';
+import { Track, Playlist, ShareLink } from '../../types';
 
 interface PublicShareViewProps {
   shareToken: string;

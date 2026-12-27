@@ -6,7 +6,7 @@ import {
   AlertCircle,
   Image as ImageIcon,
 } from 'lucide-react';
-import { Track } from '../types';
+import { Track } from '../../types';
 
 interface UploadModalProps {
   isOpen: boolean;

@@ -1,50 +1,59 @@
-import React, { useState } from 'react';
-import { Mic2, Play, Music2, ArrowLeft } from 'lucide-react';
-import { Track } from '../types';
+import React, { useEffect, useState } from 'react';
+import { Play, Disc, Clock, ArrowLeft } from 'lucide-react';
+import { Track } from '../../types';
 
-interface ArtistsViewProps {
+interface AlbumsViewProps {
   tracks: Track[];
   onPlayTrack: (track: Track, queue?: Track[]) => void;
   currentTrack: Track | null;
   isPlaying: boolean;
+  offlineCoverUrls?: Record<string, string>;
+  isOfflineMode?: boolean;
 }
 
-interface ArtistGroup {
+interface AlbumGroup {
   name: string;
-  tracks: Track[];
-  albums: string[];
+  artist: string;
   coverUrl: string;
+  year?: number;
+  tracks: Track[];
+  totalDuration: number;
 }
 
-export const ArtistsView: React.FC<ArtistsViewProps> = ({
+export const AlbumsView: React.FC<AlbumsViewProps> = ({
   tracks,
   onPlayTrack,
   currentTrack,
   isPlaying,
+  offlineCoverUrls = {},
+  isOfflineMode = false,
 }) => {
-  const [selectedArtist, setSelectedArtist] = useState<ArtistGroup | null>(null);
+  const [selectedAlbum, setSelectedAlbum] = useState<AlbumGroup | null>(null);
 
-  const artistMap: Record<string, ArtistGroup> = {};
+  useEffect(() => setSelectedAlbum(null), [isOfflineMode]);
+
+  // Group tracks by album
+  const albumMap: Record<string, AlbumGroup> = {};
 
   tracks.forEach((track) => {
-    const artistKey = track.artist || 'Unknown Artist';
-    if (!artistMap[artistKey]) {
-      artistMap[artistKey] = {
-        name: artistKey,
+    const albumKey = track.album || 'Unknown Album';
+    if (!albumMap[albumKey]) {
+      albumMap[albumKey] = {
+        name: albumKey,
+        artist: track.artist,
+        coverUrl: isOfflineMode
+          ? offlineCoverUrls[track.id] || '/icons/pwa-192.svg'
+          : track.coverUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
+        year: track.year,
         tracks: [],
-        albums: [],
-        coverUrl:
-          track.coverUrl ||
-          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+        totalDuration: 0,
       };
     }
-    artistMap[artistKey].tracks.push(track);
-    if (track.album && !artistMap[artistKey].albums.includes(track.album)) {
-      artistMap[artistKey].albums.push(track.album);
-    }
+    albumMap[albumKey].tracks.push(track);
+    albumMap[albumKey].totalDuration += track.duration || 0;
   });
 
-  const artists = Object.values(artistMap);
+  const albums = Object.values(albumMap);
 
   const formatDuration = (secs: number) => {
     const m = Math.floor(secs / 60);
@@ -52,68 +61,76 @@ export const ArtistsView: React.FC<ArtistsViewProps> = ({
     return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  if (selectedArtist) {
+  if (selectedAlbum) {
     return (
       <div className="space-y-6">
         <button
-          onClick={() => setSelectedArtist(null)}
+          onClick={() => setSelectedAlbum(null)}
           className="flex items-center gap-2 text-xs font-semibold text-[#a1a1aa] hover:text-[#f27d26] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to all artists
+          Back to all albums
         </button>
 
+        {/* Album Hero Header */}
         <div className="flex flex-col sm:flex-row items-center sm:items-end gap-6 bg-[#18181b] p-6 rounded-xl border border-[#27272a]">
-          <div className="w-36 h-36 rounded-full overflow-hidden bg-[#09090b] border border-[#27272a] shadow-2xl flex-shrink-0">
+          <div className="w-44 h-44 rounded-lg overflow-hidden bg-[#09090b] border border-[#27272a] shadow-2xl flex-shrink-0">
             <img
-              src={selectedArtist.coverUrl}
-              alt={selectedArtist.name}
+              src={selectedAlbum.coverUrl}
+              alt={selectedAlbum.name}
               className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
             />
           </div>
           <div className="space-y-2 text-center sm:text-left">
             <span className="text-[10px] uppercase tracking-widest font-bold text-[#f27d26]">
-              Artist Discography
+              Album
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#fafafa] tracking-tight">
-              {selectedArtist.name}
+              {selectedAlbum.name}
             </h2>
+            <p className="text-sm text-[#a1a1aa] font-medium">{selectedAlbum.artist}</p>
             <div className="flex items-center justify-center sm:justify-start gap-3 text-xs text-[#52525b] font-mono">
-              <span>{selectedArtist.tracks.length} tracks</span>
+              {selectedAlbum.year && <span>{selectedAlbum.year}</span>}
               <span>•</span>
-              <span>{selectedArtist.albums.length} releases</span>
+              <span>{selectedAlbum.tracks.length} tracks</span>
+              <span>•</span>
+              <span>{formatDuration(selectedAlbum.totalDuration)}</span>
             </div>
             <div className="pt-2">
               <button
-                onClick={() => onPlayTrack(selectedArtist.tracks[0], selectedArtist.tracks)}
+                onClick={() => onPlayTrack(selectedAlbum.tracks[0], selectedAlbum.tracks)}
                 className="px-5 py-2 rounded-md bg-[#f27d26] hover:bg-[#d96c1d] text-white font-semibold text-xs flex items-center gap-2 transition-colors shadow-sm"
               >
                 <Play className="w-4 h-4 fill-current" />
-                Play All
+                Play Album
               </button>
             </div>
           </div>
         </div>
 
+        {/* Album Tracks List */}
         <div className="bg-[#09090b] border border-[#1e1e2e] rounded-xl overflow-hidden shadow-xl">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="text-[11px] uppercase tracking-wider text-[#52525b] border-b border-[#1e1e2e]">
                 <th className="py-3 px-4 w-12 text-center">#</th>
                 <th className="py-3 px-4">Title</th>
-                <th className="py-3 px-4 hidden md:table-cell">Album</th>
-                <th className="py-3 px-4 text-right w-24">Time</th>
+                <th className="py-3 px-4 hidden sm:table-cell">Quality</th>
+                <th className="py-3 px-4 text-right w-24">
+                  <Clock className="w-3.5 h-3.5 inline mr-1" />
+                  Time
+                </th>
               </tr>
             </thead>
             <tbody className="text-sm text-[#a1a1aa]">
-              {selectedArtist.tracks.map((track, i) => {
+              {selectedAlbum.tracks.map((track, i) => {
                 const isCurrent = currentTrack?.id === track.id;
                 const isCurrentPlaying = isCurrent && isPlaying;
                 return (
                   <tr
                     key={track.id}
-                    onClick={() => onPlayTrack(track, selectedArtist.tracks)}
+                    onClick={() => onPlayTrack(track, selectedAlbum.tracks)}
                     className={`group hover:bg-[#18181b] border-b border-[#1e1e2e]/50 cursor-pointer transition-colors ${
                       isCurrent ? 'bg-[#18181b]/70' : ''
                     }`}
@@ -138,8 +155,10 @@ export const ArtistsView: React.FC<ArtistsViewProps> = ({
                         {track.title}
                       </span>
                     </td>
-                    <td className="py-3 px-4 hidden md:table-cell text-xs text-[#a1a1aa] italic">
-                      {track.album || '—'}
+                    <td className="py-3 px-4 hidden sm:table-cell">
+                      <span className="text-[10px] font-mono uppercase font-bold text-[#f27d26] border border-[#f27d26]/30 px-1 rounded">
+                        {track.format}
+                      </span>
                     </td>
                     <td className="py-3 px-4 text-right font-mono text-xs text-[#a1a1aa]">
                       {formatDuration(track.duration)}
@@ -158,47 +177,49 @@ export const ArtistsView: React.FC<ArtistsViewProps> = ({
     <div className="space-y-6">
       <div className="flex items-baseline justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#fafafa]">Artists</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-[#fafafa]">Albums</h1>
           <p className="text-xs text-[#a1a1aa] mt-0.5">
-            Artists cataloged in your private music cloud
+            Organized discography with preserved artwork and metadata
           </p>
         </div>
         <span className="px-2 py-1 rounded bg-[#27272a] text-[10px] font-bold uppercase text-[#a1a1aa] font-mono">
-          {artists.length} Artists
+          {albums.length} Albums
         </span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-        {artists.map((artist) => (
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        {albums.map((album) => (
           <div
-            key={artist.name}
-            onClick={() => setSelectedArtist(artist)}
-            className="group bg-[#18181b] border border-[#27272a] rounded-xl p-4 flex flex-col items-center text-center hover:border-[#f27d26]/50 transition-all cursor-pointer shadow-md"
+            key={album.name}
+            onClick={() => setSelectedAlbum(album)}
+            className="group bg-[#18181b] border border-[#27272a] rounded-xl p-3 hover:border-[#f27d26]/50 transition-all cursor-pointer shadow-md"
           >
-            <div className="relative w-28 h-28 rounded-full overflow-hidden bg-[#09090b] mb-3 border border-[#27272a]">
+            <div className="relative aspect-square rounded-lg overflow-hidden bg-[#09090b] mb-3 border border-[#27272a]">
               <img
-                src={artist.coverUrl}
-                alt={artist.name}
+                src={album.coverUrl}
+                alt={album.name}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 referrerPolicy="no-referrer"
               />
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onPlayTrack(artist.tracks[0], artist.tracks);
+                  onPlayTrack(album.tracks[0], album.tracks);
                 }}
-                className="absolute inset-0 m-auto w-10 h-10 rounded-full bg-white hover:bg-zinc-200 text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-xl"
-                title="Play artist tracks"
+                className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-white hover:bg-zinc-200 text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-xl hover:scale-110 active:scale-95"
+                title="Play album"
               >
                 <Play className="w-4 h-4 fill-current ml-0.5" />
               </button>
             </div>
-            <h3 className="font-bold text-sm text-[#fafafa] truncate w-full group-hover:text-[#f27d26] transition-colors">
-              {artist.name}
+            <h3 className="font-bold text-sm text-[#fafafa] truncate group-hover:text-[#f27d26] transition-colors">
+              {album.name}
             </h3>
-            <p className="text-[11px] text-[#52525b] mt-0.5 font-mono">
-              {artist.tracks.length} {artist.tracks.length === 1 ? 'track' : 'tracks'}
-            </p>
+            <p className="text-xs text-[#a1a1aa] truncate mt-0.5">{album.artist}</p>
+            <div className="flex items-center justify-between text-[10px] text-[#52525b] mt-2 font-mono">
+              <span>{album.year || 'Album'}</span>
+              <span>{album.tracks.length} tracks</span>
+            </div>
           </div>
         ))}
       </div>

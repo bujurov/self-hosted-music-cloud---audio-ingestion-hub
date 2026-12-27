@@ -9,7 +9,7 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
-import { ServerStats, ExtensionApiKey } from '../types';
+import { ServerStats, ExtensionApiKey } from '../../types';
 
 interface StorageSettingsProps {
   stats: ServerStats | null;
