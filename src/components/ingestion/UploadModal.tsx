@@ -24,6 +24,9 @@ export const UploadModal: React.FC<UploadModalProps> = ({
     bitrate, isUploading, uploadProgress, errorMsg, audioInputRef, coverInputRef, setTitle, setArtist,
     setAlbum, setGenre, setYear, setDuration, setBitrate, setAudioFile, processAudioFile, handleDrag, handleDrop,
     handleCoverSelect, handleSubmit } = useUploadController({ onClose, onTrackUploaded });
+
+  if (!isOpen) return null;
+
   return (
     <div
       id="upload-modal-backdrop"
