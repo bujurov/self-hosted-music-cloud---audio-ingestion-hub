@@ -43,7 +43,7 @@ export function AdminInvitesTable({ invites, copiedId, onCopy, onDelete }: Admin
                   return (
                     <tr key={inv.id} className="hover:bg-[#18181b]/60 transition-colors">
                       <td className="py-3 px-5 font-mono text-[11px]">
-                        <span className="text-[#a1a1aa] truncate block max-w-[200px]">{inv.token}</span>
+                        <span className="text-[#a1a1aa] truncate block max-w-50">{inv.token}</span>
                       </td>
 
                       <td className="py-3 px-4 text-white font-medium">
