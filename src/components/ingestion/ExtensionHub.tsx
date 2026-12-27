@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import JSZip from 'jszip';
+import React, { useState } from 'react';
+import { useExtensionAssets } from '../../hooks/useExtensionAssets';
 import {
   Download,
   Key,
@@ -29,22 +29,7 @@ interface ExtensionHubProps {
 }
 
 export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) => {
-  const [apiKey, setApiKey] = useState<string>('');
-  const [serverUrl, setServerUrl] = useState<string>('');
-  const [copiedKey, setCopiedKey] = useState<boolean>(false);
-  const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
-  const [copiedCode, setCopiedCode] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'simulator' | 'guide' | 'code'>('simulator');
-  const [codeFiles, setCodeFiles] = useState<Record<string, string>>({});
-  const [selectedFile, setSelectedFile] = useState<string>('manifest.json');
-
-  // Download & storage state
-  const [isZipping, setIsZipping] = useState<boolean>(false);
-  const [isSavingFolder, setIsSavingFolder] = useState<boolean>(false);
-  const [downloadSuccessMsg, setDownloadSuccessMsg] = useState<string | null>(null);
-  const [folderSuccessMsg, setFolderSuccessMsg] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
   // Simulator state
   const [simSource, setSimSource] = useState<'extension_yandex' | 'extension_vk' | 'extension_spotify'>('extension_yandex');
   const [simTitle, setSimTitle] = useState('Звёзды (Stars) - Radio Edit');
@@ -135,196 +120,11 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
     setSimCover(preset.cover);
   };
 
-  useEffect(() => {
-    fetchConfig();
-    fetchFiles();
-  }, []);
-
-  const fetchConfig = async () => {
-    try {
-      const res = await fetch('/api/v1/extension/config');
-      const data = await res.json();
-      setServerUrl(data.serverUrl || window.location.origin);
-      setApiKey(data.activeKey || 'mc_live_demo');
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const fetchFiles = async () => {
-    try {
-      const res = await fetch('/api/v1/extension/files');
-      const data = await res.json();
-      if (data.files) {
-        setCodeFiles(data.files);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleCopy = (text: string, type: 'key' | 'url' | 'code') => {
-    navigator.clipboard.writeText(text);
-    if (type === 'key') {
-      setCopiedKey(true);
-      setTimeout(() => setCopiedKey(false), 2000);
-    } else if (type === 'url') {
-      setCopiedUrl(true);
-      setTimeout(() => setCopiedUrl(false), 2000);
-    } else {
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 2000);
-    }
-  };
-
-  const handleGenerateNewKey = async () => {
-    try {
-      const res = await fetch('/api/v1/extension/generate-key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: 'Chrome Ingester' }),
-      });
-      const data = await res.json();
-      if (data.key) {
-        setApiKey(data.key.key);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  // 1. In-browser client-side ZIP builder with JSZip
-  // Guarantees zero byte corruption, bypasses iframe sandboxes, sets DOS attributes
-  const handleDownloadZipClient = async () => {
-    try {
-      setIsZipping(true);
-      setErrorMsg(null);
-
-      let files = codeFiles;
-      if (!files || Object.keys(files).length === 0) {
-        const res = await fetch('/api/v1/extension/files');
-        const data = await res.json();
-        files = data.files;
-        setCodeFiles(files);
-      }
-
-      if (!files || Object.keys(files).length === 0) {
-        throw new Error('Файлы расширения еще не загружены с сервера.');
-      }
-
-      const zip = new JSZip();
-      const now = new Date();
-
-      for (const [filename, content] of Object.entries(files)) {
-        zip.file(filename, String(content), {
-          date: now,
-          createFolders: true,
-          unixPermissions: 0o644,
-          dosPermissions: 0x20, // DOS archive flag
-        });
-      }
-
-      const blob = await zip.generateAsync({
-        type: 'blob',
-        compression: 'DEFLATE',
-        compressionOptions: { level: 6 },
-        platform: 'DOS',
-      });
-
-      // Verify blob size is valid (> 1000 bytes)
-      if (blob.size < 500) {
-        throw new Error('Сгенерированный архив пуст.');
-      }
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'auracloud-extension-v3.zip';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-      setDownloadSuccessMsg('Архив успешно собран прямо в браузере и сохранен (.ZIP)!');
-      setTimeout(() => setDownloadSuccessMsg(null), 5000);
-    } catch (err: any) {
-      console.error('JSZip generation failed:', err);
-      setErrorMsg(err.message || 'Ошибка генерации архива. Попробуйте открыть прямую ссылку.');
-      // Fallback to opening direct link
-      window.open('/api/v1/extension/download', '_blank');
-    } finally {
-      setIsZipping(false);
-    }
-  };
-
-  // 2. Direct folder writer via File System Access API (Chrome, Edge, Opera, Yandex, Brave)
-  // No ZIP or unzipping needed! Directly creates unpacked extension folder.
-  const handleSaveAsUnpackedFolder = async () => {
-    if (!('showDirectoryPicker' in window)) {
-      alert('Ваш браузер не поддерживает прямое сохранение папок. Пожалуйста, используйте кнопку "Скачать архив (.ZIP)".');
-      return;
-    }
-
-    try {
-      setIsSavingFolder(true);
-      setErrorMsg(null);
-
-      let files = codeFiles;
-      if (!files || Object.keys(files).length === 0) {
-        const res = await fetch('/api/v1/extension/files');
-        const data = await res.json();
-        files = data.files;
-        setCodeFiles(files);
-      }
-
-      // Prompt user to pick/create a folder on disk
-      // @ts-ignore
-      const dirHandle = await window.showDirectoryPicker({
-        id: 'auracloud-extension-folder',
-        mode: 'readwrite',
-      });
-
-      for (const [filename, content] of Object.entries(files)) {
-        const fileHandle = await dirHandle.getFileHandle(filename, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(content);
-        await writable.close();
-      }
-
-      setFolderSuccessMsg(`Все ${Object.keys(files).length} файлов расширения записаны прямо в папку на вашем диске! Теперь в chrome://extensions выберите эту папку.`);
-      setTimeout(() => setFolderSuccessMsg(null), 8000);
-    } catch (err: any) {
-      if (err.name !== 'AbortError') {
-        console.error('Directory write error:', err);
-        setErrorMsg('Ошибка записи в папку: ' + (err.message || err));
-      }
-    } finally {
-      setIsSavingFolder(false);
-    }
-  };
-
-  // 3. Download single file directly
-  const handleDownloadSingleFile = (filename: string, content: string) => {
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-  };
-
-  // 4. Download all individual files
-  const handleDownloadAllIndividualFiles = () => {
-    Object.entries(codeFiles).forEach(([name, content], idx) => {
-      setTimeout(() => {
-        handleDownloadSingleFile(name, String(content));
-      }, idx * 200);
-    });
-  };
-
+  const assets = useExtensionAssets();
+  const { apiKey, serverUrl, copiedKey, copiedUrl, copiedCode, codeFiles, selectedFile, setSelectedFile,
+    isZipping, isSavingFolder, downloadSuccessMsg, folderSuccessMsg, errorMsg, handleCopy,
+    handleGenerateNewKey, handleDownloadZipClient, handleSaveAsUnpackedFolder,
+    handleDownloadSingleFile, handleDownloadAllIndividualFiles } = assets;
   const handleSimulateIngest = async (e: React.FormEvent) => {
     e.preventDefault();
     setSimLoading(true);
