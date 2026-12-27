@@ -63,6 +63,10 @@ function getImageExtension(mimeType: string) {
   return ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' } as Record<string, string>)[mimeType];
 }
 
+function getPlaylistCoverUrl(coverUrl?: string | null) {
+  return coverUrl?.startsWith('/uploads/covers/') ? coverUrl : '/icons/AuraCloud.svg';
+}
+
 async function startServer() {
   const app = express();
 
@@ -1026,7 +1030,7 @@ async function startServer() {
         id: p.id,
         name: p.name,
         description: p.description || '',
-        coverUrl: p.coverUrl || '',
+        coverUrl: getPlaylistCoverUrl(p.coverUrl),
         trackIds: p.tracks.map((t) => t.trackId),
         createdAt: p.createdAt.toISOString(),
         updatedAt: p.updatedAt.toISOString(),
@@ -1076,7 +1080,7 @@ async function startServer() {
           id: pl.id,
           name: pl.name,
           description: pl.description || '',
-          coverUrl: pl.coverUrl || '',
+          coverUrl: getPlaylistCoverUrl(pl.coverUrl),
           trackIds: tracks.map((t) => t.id),
           createdAt: pl.createdAt.toISOString(),
           updatedAt: pl.updatedAt.toISOString(),
@@ -1090,14 +1094,14 @@ async function startServer() {
 
   app.post('/api/v1/playlists', authMiddleware, async (req: Request, res: Response) => {
     try {
-      const { name, description, coverUrl, trackIds } = req.body;
+      const { name, description, trackIds } = req.body;
       if (!name) return res.status(400).json({ error: 'Playlist name is required' });
 
       const newPl = await prisma.playlist.create({
         data: {
           name: name.trim(),
           description: (description || '').trim(),
-          coverUrl: coverUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+          coverUrl: '/icons/AuraCloud.svg',
           createdById: req.user?.id,
         },
       });
@@ -1120,7 +1124,7 @@ async function startServer() {
           id: newPl.id,
           name: newPl.name,
           description: newPl.description || '',
-          coverUrl: newPl.coverUrl || '',
+          coverUrl: getPlaylistCoverUrl(newPl.coverUrl),
           trackIds: Array.isArray(trackIds) ? trackIds : [],
           createdAt: newPl.createdAt.toISOString(),
           updatedAt: newPl.updatedAt.toISOString(),
@@ -1156,12 +1160,11 @@ async function startServer() {
 
   app.put('/api/v1/playlists/:id', authMiddleware, async (req: Request, res: Response) => {
     try {
-      const { name, description, trackIds, coverUrl } = req.body;
+      const { name, description, trackIds } = req.body;
 
       const data: any = {};
       if (name !== undefined) data.name = name.trim();
       if (description !== undefined) data.description = description.trim();
-      if (coverUrl !== undefined) data.coverUrl = coverUrl;
 
       const pl = await prisma.playlist.update({
         where: { id: req.params.id },
@@ -1187,7 +1190,7 @@ async function startServer() {
           id: pl.id,
           name: pl.name,
           description: pl.description || '',
-          coverUrl: pl.coverUrl || '',
+          coverUrl: getPlaylistCoverUrl(pl.coverUrl),
           trackIds: Array.isArray(trackIds) ? trackIds : [],
           createdAt: pl.createdAt.toISOString(),
           updatedAt: pl.updatedAt.toISOString(),
@@ -1365,7 +1368,7 @@ async function startServer() {
             id: playlist.id,
             name: playlist.name,
             description: playlist.description,
-            coverUrl: playlist.coverUrl,
+            coverUrl: getPlaylistCoverUrl(playlist.coverUrl),
             trackIds: tracks.map((t) => t.id),
           },
           tracks,

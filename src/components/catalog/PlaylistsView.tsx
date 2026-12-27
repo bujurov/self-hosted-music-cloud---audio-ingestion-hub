@@ -58,6 +58,9 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
   const getVisibleTrackCount = (playlist: Playlist) => isOfflineMode
     ? playlist.trackIds.filter((id) => tracks.some((track) => track.id === id)).length
     : playlist.trackIds.length;
+  const getPlaylistCover = (playlist: Playlist) => playlist.coverUrl?.startsWith('/uploads/covers/')
+    ? playlist.coverUrl
+    : '/icons/AuraCloud.svg';
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,9 +165,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
             <div className="relative aspect-square rounded-lg overflow-hidden bg-[#09090b] mb-3 border border-[#27272a]">
               <img
                 src={
-                  (isOfflineMode
-                    ? pl.coverUrl || offlineCoverUrls[tracks.find((track) => pl.trackIds.includes(track.id))?.id || ''] || '/icons/AuraCloud.svg'
-                    : pl.coverUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80')
+                  getPlaylistCover(pl)
                 }
                 alt={pl.name}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

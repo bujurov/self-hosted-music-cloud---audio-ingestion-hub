@@ -30,8 +30,8 @@ export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTrack
             <img
               src={
                 (isOfflineMode
-                  ? activePlaylist.coverUrl || offlineCoverUrls[playlistTracks[0]?.id || ''] || '/icons/AuraCloud.svg'
-                  : activePlaylist.coverUrl || playlistTracks[0]?.coverUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80')
+                  ? activePlaylist.coverUrl?.startsWith('/uploads/covers/') ? activePlaylist.coverUrl : '/icons/AuraCloud.svg'
+                  : activePlaylist.coverUrl?.startsWith('/uploads/covers/') ? activePlaylist.coverUrl : '/icons/AuraCloud.svg')
               }
               alt={activePlaylist.name}
               className="w-full h-full object-cover"
