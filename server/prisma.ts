@@ -128,24 +128,5 @@ export async function bootstrapDatabase() {
     }
   }
 
-  const demoTracks = await prisma.track.findMany({ where: { source: 'seed' }, select: { id: true, filename: true } });
-  const demoPlaylists = await prisma.playlist.findMany({
-    where: { OR: [{ id: { in: ['pl_favorites', 'pl-favorites'] } }, { name: { in: ['AuraCloud Favorites', 'Starred & Ingested'] } }] },
-    select: { id: true },
-  });
-  const demoTargetIds = [...demoTracks.map((track) => track.id), ...demoPlaylists.map((playlist) => playlist.id)];
-  if (demoTargetIds.length > 0) {
-    await prisma.$transaction([
-      prisma.shareLink.deleteMany({ where: { targetId: { in: demoTargetIds } } }),
-      prisma.playlist.deleteMany({ where: { id: { in: demoPlaylists.map((playlist) => playlist.id) } } }),
-      prisma.track.deleteMany({ where: { id: { in: demoTracks.map((track) => track.id) } } }),
-    ]);
-    for (const track of demoTracks) {
-      try { await fs.promises.unlink(path.join(UPLOAD_AUDIO_DIR, track.filename)); }
-      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-    }
-    console.log(`[BOOTSTRAP] Removed ${demoTracks.length} demo tracks and ${demoPlaylists.length} demo playlists.`);
-  }
-
   console.log(`[BOOTSTRAP] Ready. Database active with admin "${adminUsername}".`);
 }
