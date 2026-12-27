@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { DotLottieReact, setWasmUrl } from '@lottiefiles/dotlottie-react';
+import wasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm?url';
 import {
   Play,
   Pause,
@@ -14,6 +16,23 @@ import {
   Radio,
 } from 'lucide-react';
 import { Track } from '../types';
+
+setWasmUrl(wasmUrl);
+
+function AuraCloud({ isPlaying }: { isPlaying: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none size-14 shrink-0"
+    >
+      <DotLottieReact
+        src={isPlaying ? '/AuraCloud.json' : '/AuraCloud-idle.json'}
+        autoplay
+        loop
+      />
+    </div>
+  );
+}
 
 interface AudioPlayerProps {
   currentTrack: Track | null;
@@ -248,14 +267,15 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         id="player-idle-bar"
         className="fixed bottom-0 left-0 right-0 h-24 bg-[#09090b] border-t border-[#1e1e2e] px-8 flex items-center justify-between text-[#a1a1aa] text-sm z-40"
       >
-        <div className="flex items-center gap-4 w-1/3">
-          <div className="w-12 h-12 bg-[#18181b] rounded-lg border border-[#27272a] flex items-center justify-center text-[#52525b]">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="size-14 shrink-0 bg-[#18181b] rounded-lg border border-[#27272a] flex items-center justify-center text-[#52525b]">
             <Radio className="w-5 h-5 animate-pulse text-[#f27d26]" />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-bold text-[#fafafa]">No track active</p>
-            <p className="text-xs text-[#52525b]">Select any track or use the Browser Extension</p>
+            <p className="text-xs text-[#52525b] line-clamp-2">Select any track or use the Browser Extension</p>
           </div>
+          <AuraCloud isPlaying={false} />
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[10px] px-2.5 py-1 rounded bg-[#27272a] text-[#a1a1aa] font-mono uppercase font-bold">
@@ -310,7 +330,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           )}
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h4
               className="text-sm font-bold text-[#fafafa] truncate hover:text-[#f27d26] transition-colors cursor-pointer"
@@ -326,6 +346,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
             {currentTrack.artist} {currentTrack.album ? `— ${currentTrack.album}` : ''}
           </p>
         </div>
+        <AuraCloud isPlaying={isPlaying} />
       </div>
 
       {/* Center Controls & Scrubber Timeline (Flex-1 max-w-lg) */}
