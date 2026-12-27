@@ -58,7 +58,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
   const getVisibleTrackCount = (playlist: Playlist) => isOfflineMode
     ? playlist.trackIds.filter((id) => tracks.some((track) => track.id === id)).length
     : playlist.trackIds.length;
-  const getPlaylistCover = (playlist: Playlist) => playlist.coverUrl?.startsWith('/uploads/covers/')
+  const getPlaylistCover = (playlist: Playlist) => playlist.coverUrl?.startsWith('/uploads/covers/') || playlist.coverUrl?.startsWith('blob:')
     ? playlist.coverUrl
     : '/icons/AuraCloud.svg';
 
