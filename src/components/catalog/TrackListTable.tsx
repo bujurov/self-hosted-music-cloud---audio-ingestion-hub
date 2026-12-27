@@ -73,7 +73,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
       {/* Title & Format metrics header matching design */}
       <div className="flex items-baseline justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#fafafa]">{title}</h1>
+          <h1 className="text-3xl font-semibold tracking-[-0.045em] text-[#fafafa]">{title}</h1>
           <p className="text-xs text-[#a1a1aa] mt-0.5">
             {isOfflineMode
               ? `Tracks saved on this device · ${tracks.length} available offline`

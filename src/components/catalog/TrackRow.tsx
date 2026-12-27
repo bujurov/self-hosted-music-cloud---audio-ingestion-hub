@@ -72,7 +72,7 @@ export function TrackRow({ track, index, isCurrent, isPlaying, isOfflineMode, of
                           <div className="flex items-center gap-2">
                             <span
                               onClick={() => onPlayTrack(track)}
-                              className={`font-medium truncate cursor-pointer hover:underline ${
+                              className={`font-semibold tracking-[-0.01em] truncate cursor-pointer hover:underline ${
                                 isCurrent ? 'text-[#f27d26] font-semibold' : 'text-[#fafafa]'
                               }`}
                             >
