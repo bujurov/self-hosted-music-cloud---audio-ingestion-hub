@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Sidebar } from './components/navigation/Sidebar';
+import { LibraryContent } from './components/navigation/LibraryContent';
 import { AudioPlayer } from './components/player/AudioPlayer';
 import { TrackListTable } from './components/catalog/TrackListTable';
 import { AlbumsView } from './components/catalog/AlbumsView';
@@ -567,110 +568,20 @@ export default function App() {
           </div>
         </header>
 
-        {/* Scrollable View Area */}
-        <div className="flex-1 overflow-y-auto px-8 py-6 pb-36">
-          {activeTab === 'tracks' && (
-            <TrackListTable
-              tracks={visibleTracks}
-              currentTrack={currentTrack}
-              isPlaying={isPlaying}
-              onPlayTrack={(track) => handlePlayTrack(track, visibleTracks)}
-              onTogglePlayPause={handleTogglePlayPause}
-              onShareTrack={(track) => setShareModalTarget({ type: 'track', item: track })}
-              onEditTrack={(track) => setEditingTrack(track)}
-              onDeleteTrack={handleDeleteTrack}
-              playlists={playlists}
-              onAddToPlaylist={handleAddToPlaylist}
-              onToggleFavorite={handleToggleFavorite}
-              currentUser={currentUser}
-              offlineTrackIds={new Set(offlineTracks.map((item) => item.track.id))}
-              downloadProgress={downloadProgress}
-              onDownloadOffline={handleDownloadOffline}
-              onRemoveOffline={handleRemoveOffline}
-              isOfflineMode={isServerOnline === false}
-              offlineCoverUrls={offlineCoverUrls}
-            />
-          )}
-
-          {activeTab === 'albums' && (
-            <AlbumsView
-              tracks={visibleTracks}
-              onPlayTrack={handlePlayTrack}
-              currentTrack={currentTrack}
-              isPlaying={isPlaying}
-              offlineCoverUrls={offlineCoverUrls}
-              isOfflineMode={isServerOnline === false}
-            />
-          )}
-
-          {activeTab === 'artists' && (
-            <ArtistsView
-              tracks={tracks}
-              onPlayTrack={handlePlayTrack}
-              currentTrack={currentTrack}
-              isPlaying={isPlaying}
-            />
-          )}
-
-          {activeTab === 'playlists' && (
-            <PlaylistsView
-              playlists={playlists}
-              tracks={visibleTracks}
-              selectedPlaylistId={selectedPlaylistId}
-              onSelectPlaylist={setSelectedPlaylistId}
-              onCreatePlaylist={handleCreatePlaylist}
-              onDeletePlaylist={handleDeletePlaylist}
-              onRemoveTrackFromPlaylist={handleRemoveTrackFromPlaylist}
-              onPlayTrack={handlePlayTrack}
-              onSharePlaylist={(pl) => setShareModalTarget({ type: 'playlist', item: pl })}
-              currentTrack={currentTrack}
-              isPlaying={isPlaying}
-              isOfflineMode={isServerOnline === false}
-              offlineCoverUrls={offlineCoverUrls}
-            />
-          )}
-
-          {activeTab === 'favorites' && (
-            <TrackListTable
-              title="Favorites"
-              tracks={favoriteTracks}
-              currentTrack={currentTrack}
-              isPlaying={isPlaying}
-              onPlayTrack={(track) => handlePlayTrack(track, favoriteTracks)}
-              onTogglePlayPause={handleTogglePlayPause}
-              onShareTrack={(track) => setShareModalTarget({ type: 'track', item: track })}
-              onEditTrack={(track) => setEditingTrack(track)}
-              onDeleteTrack={handleDeleteTrack}
-              playlists={playlists}
-              onAddToPlaylist={handleAddToPlaylist}
-              onToggleFavorite={handleToggleFavorite}
-              currentUser={currentUser}
-              offlineTrackIds={new Set(offlineTracks.map((item) => item.track.id))}
-              downloadProgress={downloadProgress}
-              onDownloadOffline={handleDownloadOffline}
-              onRemoveOffline={handleRemoveOffline}
-              isOfflineMode={isServerOnline === false}
-              offlineCoverUrls={offlineCoverUrls}
-            />
-          )}
-
-          {activeTab === 'extension' && (
-            <ExtensionHub onTrackIngested={handleTrackIngested} />
-          )}
-
-          {activeTab === 'shares' && <SharedLinksView />}
-
-          {activeTab === 'settings' && <StorageSettings stats={stats} />}
-
-          {activeTab === 'admin' && (
-            <AdminDashboardView
-              authToken={authToken || ''}
-              currentUser={currentUser}
-              showToast={showToast}
-            />
-          )}
-        </div>
-      </main>
+        <LibraryContent activeTab={activeTab} tracks={visibleTracks} favoriteTracks={favoriteTracks}
+          currentTrack={currentTrack} isPlaying={isPlaying} playlists={playlists} currentUser={currentUser}
+          stats={stats} authToken={authToken} selectedPlaylistId={selectedPlaylistId}
+          offlineTrackIds={new Set(offlineTracks.map((item) => item.track.id))} downloadProgress={downloadProgress}
+          isOfflineMode={isServerOnline === false} offlineCoverUrls={offlineCoverUrls}
+          onPlayTrack={handlePlayTrack} onTogglePlayPause={handleTogglePlayPause}
+          onShareTrack={(track) => setShareModalTarget({ type: 'track', item: track })}
+          onEditTrack={setEditingTrack} onDeleteTrack={handleDeleteTrack} onAddToPlaylist={handleAddToPlaylist}
+          onToggleFavorite={handleToggleFavorite} onDownloadOffline={handleDownloadOffline}
+          onRemoveOffline={handleRemoveOffline} onSelectPlaylist={setSelectedPlaylistId}
+          onCreatePlaylist={handleCreatePlaylist} onDeletePlaylist={handleDeletePlaylist}
+          onRemoveTrackFromPlaylist={handleRemoveTrackFromPlaylist}
+          onSharePlaylist={(playlist) => setShareModalTarget({ type: 'playlist', item: playlist })}
+          onTrackIngested={handleTrackIngested} showToast={showToast} />      </main>
 
       {/* Persistent Bottom Audio Player with Range Streaming */}
       <AudioPlayer
