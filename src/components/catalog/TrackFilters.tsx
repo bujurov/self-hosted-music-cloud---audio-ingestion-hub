@@ -38,7 +38,7 @@ export function TrackFilters({ searchQuery, selectedFormat, selectedSource, only
           <button onClick={() => onOnlyMineChange(!onlyMine)}
             className={`ml-auto px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider transition-colors flex items-center gap-1.5 ${onlyMine ? 'bg-[#f27d26] text-white shadow-sm' : 'bg-[#27272a] text-[#a1a1aa] hover:text-white'}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${onlyMine ? 'bg-white' : 'bg-[#52525b]'}`} />
-            <span>Только мои треки</span>
+            <span>My tracks only</span>
           </button>
         )}
       </div>

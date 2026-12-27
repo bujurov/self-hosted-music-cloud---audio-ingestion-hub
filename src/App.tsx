@@ -26,7 +26,7 @@ export default function App() {
     setAuthToken(token);
     setCurrentUser(user);
     setIsLoginOpen(false);
-    showToast(`Добро пожаловать, ${user.displayName || user.username}!`);
+    showToast(`Welcome, ${user.displayName || user.username}!`);
   };
 
   const handleLogout = () => {
@@ -46,7 +46,7 @@ export default function App() {
     if (activeTab === 'admin') {
       setActiveTab('tracks');
     }
-    showToast('Вы вышли из системы');
+    showToast('You have signed out.');
   };
 
   // Main application state
@@ -134,7 +134,7 @@ export default function App() {
         onSuccess={() => {
           window.history.replaceState({}, '', '/');
           setResetToken(null);
-          showToast('Пароль обновлен. Войдите с новым паролем.');
+          showToast('Password updated. Sign in with your new password.');
         }}
         onCancel={() => {
           window.history.replaceState({}, '', '/');
@@ -150,7 +150,7 @@ export default function App() {
       <div className="min-h-screen w-full bg-[#09090b] flex items-center justify-center text-white select-none">
         <div className="flex flex-col items-center gap-3">
           <div className="w-7 h-7 border-2 border-[#f27d26] border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs text-[#71717a] font-medium">Проверка авторизации...</span>
+          <span className="text-xs text-[#71717a] font-medium">Checking your session...</span>
         </div>
       </div>
     );

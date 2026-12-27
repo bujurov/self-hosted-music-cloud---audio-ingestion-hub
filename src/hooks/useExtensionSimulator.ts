@@ -5,8 +5,8 @@ type ExtensionSource = 'extension_yandex' | 'extension_vk' | 'extension_spotify'
 interface SimulatorPreset { source: ExtensionSource; title: string; artist: string; album: string; duration: number; cover: string }
 
 const PRESETS: SimulatorPreset[] = [
-  { source: 'extension_yandex', title: "Кукла Колдуна (Sorcerer's Doll)", artist: 'Король и Шут', album: 'Акустический альбом', duration: 215, cover: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80' },
-  { source: 'extension_vk', title: 'Группа крови (Blood Type)', artist: 'КИНО / Виктор Цой', album: 'Группа крови (Remastered)', duration: 285, cover: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80' },
+  { source: 'extension_yandex', title: 'Midnight Signals', artist: 'Northbound', album: 'After Hours', duration: 215, cover: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80' },
+  { source: 'extension_vk', title: 'Open Roads', artist: 'Paper Satellites', album: 'Static Bloom', duration: 285, cover: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80' },
   { source: 'extension_spotify', title: 'Midnight City', artist: 'M83', album: "Hurry Up, We're Dreaming", duration: 243, cover: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80' },
 ];
 
@@ -37,9 +37,9 @@ function createSampleAudioBase64(seconds = 3): string {
 
 export function useExtensionSimulator(apiKey: string, onTrackIngested: (track: Track) => void) {
   const [source, setSource] = useState<ExtensionSource>('extension_yandex');
-  const [title, setTitle] = useState('Звёзды (Stars) - Radio Edit');
-  const [artist, setArtist] = useState('Дельфин (Dolphin)');
-  const [album, setAlbum] = useState('Звезда (The Star)');
+  const [title, setTitle] = useState('Midnight Signals');
+  const [artist, setArtist] = useState('Northbound');
+  const [album, setAlbum] = useState('After Hours');
   const [duration, setDuration] = useState(195);
   const [cover, setCover] = useState('https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=600&auto=format&fit=crop&q=80');
   const [includeAudio, setIncludeAudio] = useState(true);

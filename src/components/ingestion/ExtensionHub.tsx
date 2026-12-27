@@ -24,6 +24,7 @@ import { Track } from '../../types';
 import { ExtensionSimulatorPanel } from './ExtensionSimulatorPanel';
 import { ExtensionGuidePanel } from './ExtensionGuidePanel';
 import { ExtensionCodePanel } from './ExtensionCodePanel';
+import { Confirm } from '../common/Confirm';
 
 interface ExtensionHubProps {
   onTrackIngested: (newTrack: Track) => void;
@@ -33,7 +34,7 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
   const [activeTab, setActiveTab] = useState<'simulator' | 'guide' | 'code'>('simulator');
   const assets = useExtensionAssets();
   const { apiKey, serverUrl, copiedKey, copiedUrl, copiedCode, codeFiles, selectedFile, setSelectedFile,
-    isZipping, isSavingFolder, downloadSuccessMsg, folderSuccessMsg, errorMsg, handleCopy,
+    isZipping, isSavingFolder, downloadSuccessMsg, folderSuccessMsg, errorMsg, noticeMsg, setNoticeMsg, handleCopy,
     handleGenerateNewKey, handleDownloadZipClient, handleSaveAsUnpackedFolder,
     handleDownloadSingleFile, handleDownloadAllIndividualFiles } = assets;  const simulator = useExtensionSimulator(apiKey, onTrackIngested);
   const { source: simSource, setSource: setSimSource, title: simTitle, setTitle: setSimTitle,
@@ -53,10 +54,10 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
             </span>
           </div>
           <h2 className="text-2xl font-bold text-[#fafafa] tracking-tight">
-            Chrome, Yandex & Firefox Ingestion Extension (Manifest V3)
+            Chromium Browser Extension
           </h2>
           <p className="text-xs text-[#a1a1aa] max-w-2xl leading-relaxed">
-            Молниеносный захват треков и метаданных прямо со страниц Яндекс Музыки, ВКонтакте и Spotify Web в ваше персональное облако AuraCloud.
+            Save tracks and metadata from Yandex Music, VK, and Spotify Web to your AuraCloud library.
           </p>
         </div>
 
@@ -67,10 +68,10 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
             onClick={handleDownloadZipClient}
             disabled={isZipping}
             className="px-4 py-2.5 rounded-md bg-[#f27d26] hover:bg-[#d96c1d] text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors shadow-sm disabled:opacity-50"
-            title="Генерирует чистый ZIP-архив прямо в браузере без ограничений iframe"
+            title="Create and download the extension ZIP"
           >
             {isZipping ? <RefreshCw className="w-4 h-4 animate-spin" /> : <FolderArchive className="w-4 h-4" />}
-            <span>{isZipping ? 'Сборка архива...' : 'Скачать архив (.ZIP)'}</span>
+            <span>{isZipping ? 'Creating archive...' : 'Download ZIP'}</span>
           </button>
 
           {/* Directory Picker for unpacked folder */}
@@ -79,10 +80,10 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
               onClick={handleSaveAsUnpackedFolder}
               disabled={isSavingFolder}
               className="px-4 py-2.5 rounded-md bg-[#27272a] hover:bg-[#3f3f46] text-[#fafafa] font-semibold text-xs flex items-center justify-center gap-2 transition-colors border border-[#3f3f46] disabled:opacity-50"
-              title="Сохранить файлы напрямую в папку на ПК без необходимости распаковки архива"
+              title="Save extension files directly to a folder"
             >
               {isSavingFolder ? <RefreshCw className="w-4 h-4 animate-spin" /> : <FolderDown className="w-4 h-4 text-[#f27d26]" />}
-              <span>Сохранить готовую папку</span>
+              <span>Save folder</span>
             </button>
           )}
 
@@ -92,10 +93,10 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
             target="_blank"
             rel="noreferrer"
             className="px-3 py-2.5 rounded-md bg-[#09090b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors border border-[#27272a]"
-            title="Открыть прямую ссылку на скачивание с сервера в новой вкладке"
+            title="Open the direct download link in a new tab"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Новая вкладка</span>
+            <span className="hidden sm:inline">Open link</span>
           </a>
         </div>
       </div>
@@ -121,78 +122,21 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
           <span>{errorMsg}</span>
         </div>
       )}
-
-      {/* Problem Diagnosis & Solution Accordion */}
-      <div className="bg-[#18181b] border border-amber-500/30 rounded-xl p-4.5 space-y-3 shadow-md">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <AlertTriangle className="w-4 h-4" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-xs font-bold text-[#fafafa] uppercase tracking-wide">
-              Разбор: почему архив мог отобразиться как поврежденный и как правильно установить
-            </h3>
-            <p className="text-xs text-[#a1a1aa] leading-relaxed">
-              Если при открытии скачанного файла Windows или архиватор (WinRAR/7-Zip) пишет «Архив поврежден или имеет неизвестный формат», это происходит по одной из следующих причин:
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-          <div className="bg-[#09090b] p-3.5 rounded-lg border border-[#27272a] space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
-              <span className="w-5 h-5 rounded-full bg-amber-500/20 flex items-center justify-center text-[10px]">1</span>
-              <span>Блокировка iframe</span>
-            </div>
-            <p className="text-[11px] text-[#a1a1aa] leading-relaxed">
-              Встроенный фрейм предпросмотра иногда сохраняет веб-страницу вместо ZIP.
-            </p>
-            <p className="text-[11px] text-[#f27d26] font-medium">
-              👉 Решение: Нажмите оранжевую кнопку <strong className="text-white">«Скачать архив (.ZIP)»</strong> выше — она генерирует настоящий бинарный ZIP прямо в памяти вашего браузера!
-            </p>
-          </div>
-
-          <div className="bg-[#09090b] p-3.5 rounded-lg border border-[#27272a] space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
-              <span className="w-5 h-5 rounded-full bg-amber-500/20 flex items-center justify-center text-[10px]">2</span>
-              <span>Установка без распаковки</span>
-            </div>
-            <p className="text-[11px] text-[#a1a1aa] leading-relaxed">
-              В <code className="text-white font-mono">chrome://extensions</code> нельзя перетаскивать сам файл .zip! Браузеру требуется <strong>распакованная папка</strong> с файлом <code className="text-white font-mono">manifest.json</code>.
-            </p>
-            <p className="text-[11px] text-[#f27d26] font-medium">
-              👉 Распакуйте архив в обычную папку или нажмите <strong className="text-white">«Сохранить готовую папку»</strong>.
-            </p>
-          </div>
-
-          <div className="bg-[#09090b] p-3.5 rounded-lg border border-[#27272a] space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
-              <span className="w-5 h-5 rounded-full bg-amber-500/20 flex items-center justify-center text-[10px]">3</span>
-              <span>Сохранение готовой папки</span>
-            </div>
-            <p className="text-[11px] text-[#a1a1aa] leading-relaxed">
-              В Chrome/Edge/Яндекс Браузере нажмите кнопку <strong className="text-white">«Сохранить готовую папку»</strong>.
-            </p>
-            <p className="text-[11px] text-emerald-400 font-medium">
-              ✨ Все 7 файлов расширения запишутся на ваш диск напрямую без архиватора!
-            </p>
-          </div>
-        </div>
-      </div>
+      <Confirm open={Boolean(noticeMsg)} tone="info" title="Folder download unavailable" message={noticeMsg || ''} onCancel={() => setNoticeMsg(null)} onConfirm={() => setNoticeMsg(null)} />
 
       {/* Credentials & Connection Bar */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-[#18181b] border border-[#27272a] rounded-xl p-4 space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="text-[10px] font-bold uppercase tracking-wider text-[#52525b]">
-              Адрес Hub сервера (Server URL)
+              Server URL
             </label>
             <button
               onClick={() => handleCopy(serverUrl, 'url')}
               className="text-xs text-[#f27d26] hover:text-[#ff9b4e] flex items-center gap-1 font-mono"
             >
               {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedUrl ? 'Скопировано' : 'Копировать'}
+              {copiedUrl ? 'Copied' : 'Copy'}
             </button>
           </div>
           <input
@@ -207,21 +151,21 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
           <div className="flex items-center justify-between">
             <label className="text-[10px] font-bold uppercase tracking-wider text-[#52525b] flex items-center gap-1.5">
               <Key className="w-3 h-3 text-[#f27d26]" />
-              Ключ авторизации (Ingestion API Key)
+              Ingestion API key
             </label>
             <div className="flex items-center gap-2">
               <button
                 onClick={handleGenerateNewKey}
                 className="text-[10px] text-[#52525b] hover:text-[#a1a1aa] underline font-mono"
               >
-                Новый ключ
+                New key
               </button>
               <button
                 onClick={() => handleCopy(apiKey, 'key')}
                 className="text-xs text-[#f27d26] hover:text-[#ff9b4e] flex items-center gap-1 font-mono"
               >
                 {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedKey ? 'Скопировано' : 'Копировать'}
+                {copiedKey ? 'Copied' : 'Copy'}
               </button>
             </div>
           </div>
@@ -245,7 +189,7 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5 text-[#f27d26]" />
-          Пошаговая установка
+          Install guide
         </button>
         <button
           onClick={() => setActiveTab('code')}
@@ -256,7 +200,7 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
           }`}
         >
           <FileCode className="w-3.5 h-3.5 text-[#f27d26]" />
-          Файлы расширения ({Object.keys(codeFiles).length})
+          Extension files ({Object.keys(codeFiles).length})
         </button>
         <button
           onClick={() => setActiveTab('simulator')}
@@ -267,7 +211,7 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
           }`}
         >
           <Radio className="w-3.5 h-3.5 text-[#f27d26]" />
-          Симулятор захвата трека
+          Ingestion simulator
         </button>
       </div>
 

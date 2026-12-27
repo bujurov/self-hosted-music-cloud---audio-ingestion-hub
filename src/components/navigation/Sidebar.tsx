@@ -54,7 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'shares', label: 'Shared Links', icon: Share2 },
     { id: 'settings', label: 'Cloud Storage', icon: HardDrive },
     ...(currentUser?.role === 'admin'
-      ? [{ id: 'admin', label: 'Управление доступом', icon: ShieldCheck, highlight: true, highlightLabel: 'Admin' }]
+      ? [{ id: 'admin', label: 'Access management', icon: ShieldCheck, highlight: true, highlightLabel: 'Admin' }]
       : []),
   ];
 
@@ -167,33 +167,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Storage stats card matching design */}
-      {!isOfflineMode && <div className="px-4 pb-4 mt-auto">
-        <div className="bg-[#18181b] p-4 rounded-xl border border-[#27272a] space-y-2">
-          <div className="text-xs text-[#a1a1aa] flex items-center justify-between">
-            <span>Storage: {formatBytes(stats?.totalStorageBytes || 0)}</span>
-            <span className="text-[10px] text-[#52525b]">/ 100 GB</span>
-          </div>
-
-          <div className="w-full bg-[#27272a] h-1.5 rounded-full overflow-hidden">
-            <div
-              className="bg-[#f27d26] h-full rounded-full transition-all"
-              style={{
-                width: `${Math.min(100, Math.max(12, ((stats?.totalStorageBytes || 0) / (100 * 1024 * 1024 * 1024)) * 100))}%`,
-              }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between text-[10px] text-[#52525b] pt-1">
-            <span className="flex items-center gap-1 text-[#f27d26]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#f27d26] animate-pulse" />
-              RFC 7233 Stream
-            </span>
-            <span className="text-[#a1a1aa]">Private Cloud</span>
-          </div>
-        </div>
-      </div>}
     </aside>
   );
 };

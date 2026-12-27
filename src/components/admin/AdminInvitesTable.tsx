@@ -6,13 +6,13 @@ export function AdminInvitesTable({ invites, copiedId, onCopy, onDelete }: Admin
       <div className="bg-[#121216] border border-[#27272a] rounded-2xl overflow-hidden shadow-sm">
         <div className="p-5 border-b border-[#27272a] flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-white">Выданные ссылки-приглашения</h2>
+            <h2 className="text-base font-bold text-white">Invitation links</h2>
             <p className="text-xs text-[#a1a1aa]">
-              История созданных токенов для регистрации новых пользователей
+              Links created for new user registration
             </p>
           </div>
           <span className="text-xs font-mono bg-[#18181b] px-3 py-1 rounded-lg border border-[#27272a] text-[#a1a1aa]">
-            Всего: {invites.length}
+            Total: {invites.length}
           </span>
         </div>
 
@@ -20,19 +20,19 @@ export function AdminInvitesTable({ invites, copiedId, onCopy, onDelete }: Admin
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#27272a] bg-[#18181b]/50 text-[11px] uppercase tracking-wider text-[#71717a]">
-                <th className="py-3 px-5 font-semibold">Ссылка / Токен</th>
-                <th className="py-3 px-4 font-semibold">Примечание</th>
-                <th className="py-3 px-4 font-semibold">Роль</th>
-                <th className="py-3 px-4 font-semibold">Статус</th>
-                <th className="py-3 px-4 font-semibold">Действует до</th>
-                <th className="py-3 px-5 font-semibold text-right">Действия</th>
+                <th className="py-3 px-5 font-semibold">Link / token</th>
+                <th className="py-3 px-4 font-semibold">Note</th>
+                <th className="py-3 px-4 font-semibold">Role</th>
+                <th className="py-3 px-4 font-semibold">Status</th>
+                <th className="py-3 px-4 font-semibold">Expires</th>
+                <th className="py-3 px-5 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="text-xs divide-y divide-[#1e1e2e]">
               {invites.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-xs text-[#71717a] italic">
-                    Приглашений пока нет. Создайте первое выше.
+                    No invitations yet. Create one above.
                   </td>
                 </tr>
               ) : (
@@ -60,17 +60,17 @@ export function AdminInvitesTable({ invites, copiedId, onCopy, onDelete }: Admin
                         {isUsed ? (
                           <span className="text-xs text-sky-400 flex items-center gap-1 font-medium">
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            Использован
+                            Used
                           </span>
                         ) : isExpired ? (
                           <span className="text-xs text-[#71717a] flex items-center gap-1">
                             <Ban className="w-3.5 h-3.5" />
-                            Истек
+                            Expired
                           </span>
                         ) : (
                           <span className="text-xs text-emerald-400 flex items-center gap-1 font-medium">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                            Ожидает входа
+                            Pending
                           </span>
                         )}
                       </td>
@@ -85,7 +85,7 @@ export function AdminInvitesTable({ invites, copiedId, onCopy, onDelete }: Admin
                             <button
                               onClick={() => onCopy(inv.inviteUrl!, inv.id)}
                               className="p-1.5 rounded-lg border border-[#27272a] text-[#a1a1aa] hover:text-white hover:bg-[#27272a] transition-colors"
-                              title="Копировать ссылку"
+                              title="Copy link"
                             >
                               {copiedId === inv.id ? (
                                 <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -97,7 +97,7 @@ export function AdminInvitesTable({ invites, copiedId, onCopy, onDelete }: Admin
                           <button
                             onClick={() => onDelete(inv.id)}
                             className="p-1.5 rounded-lg border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-colors"
-                            title="Отозвать приглашение"
+                            title="Revoke invitation"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

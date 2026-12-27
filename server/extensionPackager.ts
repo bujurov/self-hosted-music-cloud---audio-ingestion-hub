@@ -521,7 +521,7 @@ async function downloadYandexTrack(trackId) {
   }
 
   if (!infoResult || !infoResult.data || !infoResult.data.result || !infoResult.data.result.length) {
-    throw new Error('API Яндекс.Музыки не вернул форматы для трека ID ' + trackId + '. Убедитесь, что трек доступен в вашем регионе.');
+    throw new Error('Yandex Music returned no formats for track ' + trackId + '. Check that the track is available in your region.');
   }
 
   const list = infoResult.data.result;
@@ -531,7 +531,7 @@ async function downloadYandexTrack(trackId) {
 
   if (fullTracks.length === 0) {
     // Only 30-sec previews available! Throw a clear actionable error so user is not left with a stub
-    throw new Error('Яндекс.Музыка отдала только 30-секундный превью-файл без авторизации. Откройте иконку расширения AuraCloud в правом верхнем углу браузера и нажмите «🔑 Авторизовать Яндекс (1 клик)», чтобы скачивать полные треки 320 kbps!');
+    throw new Error('Yandex Music returned a 30-second preview. Sign in to Yandex from the AuraCloud extension to save full tracks at 320 kbps.');
   }
 
   // Pick highest bitrate MP3 (320 kbps)
@@ -539,7 +539,7 @@ async function downloadYandexTrack(trackId) {
   const best = mp3s[0] || fullTracks[0];
 
   if (!best.downloadInfoUrl) {
-    throw new Error('API Яндекса не вернул downloadInfoUrl для трека ID ' + trackId);
+    throw new Error('Yandex returned no download URL for track ' + trackId + '.');
   }
 
   console.log('[AuraCloud Engine] Selected FULL track stream:', best.codec, best.bitrateInKbps, 'kbps (preview: ' + Boolean(best.preview) + '). Fetching storage coordinates...');
@@ -551,7 +551,7 @@ async function downloadYandexTrack(trackId) {
   }
   const xmlRes = await fetch(best.downloadInfoUrl, { headers: xmlHeaders });
   if (!xmlRes.ok) {
-    throw new Error('Не удалось получить данные сервера хранения Яндекса: HTTP ' + xmlRes.status);
+    throw new Error('Could not get Yandex storage server details: HTTP ' + xmlRes.status);
   }
   const xmlText = await xmlRes.text();
 
@@ -561,7 +561,7 @@ async function downloadYandexTrack(trackId) {
   const s = xmlText.match(/<s>(.*?)<\\/s>/)?.[1];
 
   if (!host || !path || !ts || !s) {
-    throw new Error('Некорректный XML от хранилища Яндекса (отсутствуют host/path/ts/s).');
+    throw new Error('Yandex storage returned invalid XML (missing host, path, timestamp, or signature).');
   }
 
   // Calculate secret RFC 1321 MD5 hash with secret salt
@@ -581,13 +581,13 @@ async function downloadYandexTrack(trackId) {
     if (altRes.ok) {
       audioRes = altRes;
     } else {
-      throw new Error('Ошибка скачивания полного MP3 с CDN Яндекса: HTTP ' + audioRes.status);
+      throw new Error('Could not download the full MP3 from Yandex CDN: HTTP ' + audioRes.status);
     }
   }
 
   const arrayBuffer = await audioRes.arrayBuffer();
   if (arrayBuffer.byteLength < 50000) {
-    throw new Error('Скачанный аудиофайл поврежден или слишком мал (' + arrayBuffer.byteLength + ' байт).');
+    throw new Error('The downloaded audio file is invalid or too small (' + arrayBuffer.byteLength + ' bytes).');
   }
 
   const mb = (arrayBuffer.byteLength / 1024 / 1024).toFixed(2);
@@ -939,7 +939,7 @@ async function downloadDirectStream(streamUrl) {
       }
     }
 
-    if (segUrls.length === 0) throw new Error('В HLS плейлисте не найдено аудио-сегментов.');
+    if (segUrls.length === 0) throw new Error('No audio segments found in the HLS playlist.');
 
     console.log('[AuraCloud Engine] Downloading ' + segUrls.length + ' HLS segments...');
 
@@ -988,11 +988,11 @@ async function downloadDirectStream(streamUrl) {
 
     const validBuffers = segBuffers.filter(Boolean);
     if (validBuffers.length < Math.max(1, Math.floor(segUrls.length * 0.85))) {
-      throw new Error('Не удалось скачать аудиосегменты HLS плейлиста (получено ' + validBuffers.length + ' из ' + segUrls.length + ').');
+      throw new Error('Could not download HLS audio segments (' + validBuffers.length + ' of ' + segUrls.length + ').');
     }
 
     const totalBytes = validBuffers.reduce((sum, b) => sum + b.byteLength, 0);
-    if (totalBytes < 50000) throw new Error('HLS сегменты не содержат валидных аудиоданных.');
+    if (totalBytes < 50000) throw new Error('HLS segments contain no valid audio data.');
 
     const combined = new Uint8Array(totalBytes);
     let offset = 0;
@@ -1015,11 +1015,11 @@ async function downloadDirectStream(streamUrl) {
 
   const audioRes = await fetch(streamUrl);
   if (!audioRes.ok) {
-    throw new Error('Не удалось скачать аудио по прямой ссылке: HTTP ' + audioRes.status);
+    throw new Error('Could not download audio from the direct link: HTTP ' + audioRes.status);
   }
   const arrayBuffer = await audioRes.arrayBuffer();
   if (arrayBuffer.byteLength < 50000) {
-    throw new Error('Аудиопоток вернул неполный файл (' + arrayBuffer.byteLength + ' байт).');
+    throw new Error('The audio stream returned an incomplete file (' + arrayBuffer.byteLength + ' bytes).');
   }
 
   const firstBytes = new Uint8Array(arrayBuffer);
@@ -1297,7 +1297,7 @@ async function downloadVkTrack(payload) {
     } catch(scErr) {}
   }
 
-  throw new Error('[ВКонтакте] Не удалось загрузить полную версию трека «' + (payload.title || 'VK') + '». 30-секундный фрагмент отменен. Запустите воспроизведение трека в VK.');
+  throw new Error('[VK] Could not get the full version of “' + (payload.title || 'VK track') + '”. The 30-second preview was skipped. Start playing the track on VK.');
 }
 
 // Dedicated Spotify Full-Track Downloader (Independent Module, NEVER touches Yandex Music)
@@ -1400,7 +1400,7 @@ async function downloadSpotifyTrack(payload) {
     }
   }
 
-  throw new Error('Не удалось загрузить полную версию трека «' + (payload.title || 'Spotify') + '» (30-секундный предпросмотр отменен). Убедитесь, что трек доступен.');
+  throw new Error('Could not get the full version of “' + (payload.title || 'Spotify track') + '”. The 30-second preview was skipped. Check that the track is available.');
 }
 
 // Main Ingestion Worker
@@ -1479,13 +1479,13 @@ async function handleIngest(payload) {
     let errorDetails = lastError;
     if (!errorDetails) {
       if (payload.source === 'extension_spotify' || payload.spotifyTrackId || (payload.sourceUrl && payload.sourceUrl.includes('spotify.com'))) {
-        errorDetails = 'Не удалось найти полную версию трека «' + (payload.title || 'Spotify') + '». Запустите трек в плеере Spotify или выберите трек из альбома.';
+        errorDetails = 'Could not find the full version of “' + (payload.title || 'Spotify track') + '”. Start the track in Spotify or choose it from an album.';
       } else if (payload.source === 'extension_vk' || (payload.sourceUrl && (payload.sourceUrl.includes('vk.com') || payload.sourceUrl.includes('vk.ru')))) {
-        errorDetails = 'Не удалось получить аудио для трека ВКонтакте «' + (payload.title || 'VK') + '». Запустите воспроизведение трека в VK.';
+        errorDetails = 'Could not get audio for “' + (payload.title || 'VK track') + '”. Start playing the track on VK.';
       } else if (!payload.yandexTrackId && !payload.audioStreamUrl) {
-        errorDetails = 'Не удалось определить идентификатор трека на странице. Убедитесь, что трек воспроизводится в Яндекс.Музыке.';
+        errorDetails = 'Could not identify the track on the page. Make sure it is playing in Yandex Music.';
       } else {
-        errorDetails = 'Не удалось скачать оригинальный аудиофайл песни. Загрузка отменена, чтобы не сохранять пустую заглушку без музыки.';
+        errorDetails = 'Could not download the original audio file. The upload was canceled to avoid saving an empty file.';
       }
     }
     throw new Error(errorDetails);
@@ -1595,7 +1595,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         } else {
           sendResponse({
             success: false,
-            error: 'Не удалось получить токен. Убедитесь, что вы вошли в Яндекс в браузере.',
+            error: 'Could not get a token. Make sure you are signed in to Yandex in this browser.',
           });
         }
       })
@@ -2089,7 +2089,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       var btn = document.createElement('button');
       btn.className = 'auracloud-row-dl-btn';
-      btn.setAttribute('title', 'Сохранить «' + rowTitle + '» в AuraCloud');
+      btn.setAttribute('title', 'Save “' + rowTitle + '” to AuraCloud');
       btn.innerHTML = '☁️';
       btn.setAttribute('data-track-id', trackId);
 
@@ -2149,7 +2149,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     var label = pill ? pill.querySelector('.auracloud-label') : null;
     if (pill && label) {
       pill.classList.add('loading');
-      label.textContent = '⬇️ Скачивание: ' + title + '...';
+      label.textContent = '⬇️ Downloading: ' + title + '...';
     }
 
     chrome.runtime.sendMessage({
@@ -2174,7 +2174,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         btn.innerHTML = '✅';
         if (pill && label) {
           pill.classList.add('success');
-          label.textContent = '✅ Сохранено в AuraCloud!';
+          label.textContent = '✅ Saved to AuraCloud!';
           setTimeout(function() {
             pill.classList.remove('success');
             label.textContent = 'Save to AuraCloud';
@@ -2187,17 +2187,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       } else {
         btn.classList.add('error');
         btn.innerHTML = '❌';
-        var errMsg = (res && res.error) ? res.error : 'Ошибка загрузки';
+        var errMsg = (res && res.error) ? res.error : 'Upload failed';
         console.error('[AuraCloud Ingester Error]', errMsg);
         if (pill && label) {
           pill.classList.add('error');
-          label.textContent = '❌ Ошибка';
+          label.textContent = '❌ Error';
           setTimeout(function() {
             pill.classList.remove('error');
             label.textContent = 'Save to AuraCloud';
           }, 3500);
         }
-        alert('AuraCloud: ' + errMsg);
         setTimeout(function() {
           btn.classList.remove('error');
           btn.innerHTML = '☁️';
@@ -2223,7 +2222,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       var btn = document.createElement('button');
       btn.className = 'auracloud-row-dl-btn';
-      btn.setAttribute('title', 'Сохранить «' + (title || 'трек') + '» в AuraCloud');
+      btn.setAttribute('title', 'Save “' + (title || 'track') + '” to AuraCloud');
       btn.innerHTML = '☁️';
 
       var actions = row.querySelector('.audio_row__actions, [class*="AudioRow__actions"]');
@@ -2273,7 +2272,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     var label = pill ? pill.querySelector('.auracloud-label') : null;
     if (pill && label) {
       pill.classList.add('loading');
-      label.textContent = '⬇️ Скачивание: ' + (title || 'VK') + '...';
+      label.textContent = '⬇️ Downloading: ' + (title || 'VK') + '...';
     }
 
     chrome.runtime.sendMessage({
@@ -2297,7 +2296,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         btn.innerHTML = '✅';
         if (pill && label) {
           pill.classList.add('success');
-          label.textContent = '✅ Сохранено в AuraCloud!';
+          label.textContent = '✅ Saved to AuraCloud!';
           setTimeout(function() {
             pill.classList.remove('success');
             label.textContent = 'Save to AuraCloud';
@@ -2310,23 +2309,33 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       } else {
         btn.classList.add('error');
         btn.innerHTML = '❌';
-        var errMsg = (res && res.error) ? res.error : 'Ошибка загрузки';
+        var errMsg = (res && res.error) ? res.error : 'Upload failed';
         console.error('[AuraCloud Ingester Error]', errMsg);
         if (pill && label) {
           pill.classList.add('error');
-          label.textContent = '❌ Ошибка';
+          label.textContent = '❌ Error';
           setTimeout(function() {
             pill.classList.remove('error');
             label.textContent = 'Save to AuraCloud';
           }, 3500);
         }
-        alert('AuraCloud: ' + errMsg);
         setTimeout(function() {
           btn.classList.remove('error');
           btn.innerHTML = '☁️';
         }, 4000);
       }
     });
+  }
+
+  function showCaptureNotice(pill, message) {
+    pill.classList.remove('loading', 'success');
+    pill.classList.add('error');
+    var label = pill.querySelector('.auracloud-label');
+    if (label) label.textContent = message;
+    setTimeout(function() {
+      pill.classList.remove('error');
+      if (label) label.textContent = 'Save to AuraCloud';
+    }, 3500);
   }
 
   // Create floating quick-capture button
@@ -2350,11 +2359,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         var track = detectCurrentTrack();
         if (!track.title && !track.yandexTrackId && !track.spotifyTrackId) {
           if (host.includes('spotify.com')) {
-            alert('AuraCloud: Выберите трек или запустите воспроизведение в Spotify!');
+            showCaptureNotice(pill, 'Select a track or start playback in Spotify.');
           } else if (host.includes('vk.com') || host.includes('vk.ru')) {
-            alert('AuraCloud: Запустите воспроизведение трека ВКонтакте!');
+            showCaptureNotice(pill, 'Start playing a track on VK.');
           } else {
-            alert('AuraCloud: Сначала запустите воспроизведение трека в Яндекс Музыке!');
+            showCaptureNotice(pill, 'Start playing a track on Yandex Music.');
           }
           return;
         }
@@ -2364,13 +2373,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
         var label = pill.querySelector('.auracloud-label');
         if (track.source === 'extension_yandex' || track.yandexTrackId) {
-          label.textContent = '⬇️ Загрузка MP3 (320 kbps)...';
+          label.textContent = '⬇️ Downloading MP3 (320 kbps)...';
         } else if (track.source === 'extension_spotify' || track.spotifyTrackId) {
-          label.textContent = '⬇️ Скачивание Spotify...';
+          label.textContent = '⬇️ Downloading from Spotify...';
         } else if (track.source === 'extension_vk') {
-          label.textContent = '⬇️ Скачивание VK Музыки...';
+          label.textContent = '⬇️ Downloading from VK Music...';
         } else {
-          label.textContent = '⚡ Извлечение аудиопотока...';
+          label.textContent = '⚡ Capturing audio stream...';
         }
 
         console.log('[AuraCloud Ingester] Sending track capture payload:', track);
@@ -2394,17 +2403,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
           if (response && response.success) {
             pill.classList.add('success');
-            label.textContent = '✅ Сохранено в AuraCloud!';
+            label.textContent = '✅ Saved to AuraCloud!';
             setTimeout(function() {
               pill.classList.remove('success');
               label.textContent = 'Save to AuraCloud';
             }, 3500);
           } else {
             pill.classList.add('error');
-            var errMsg = (response && response.error) ? response.error : 'Ошибка загрузки';
+            var errMsg = (response && response.error) ? response.error : 'Upload failed';
             console.error('[AuraCloud Ingester Error]', errMsg);
-            label.textContent = '❌ Ошибка';
-            alert('AuraCloud Ошибка: ' + errMsg);
+            label.textContent = '❌ ' + errMsg;
             setTimeout(function() {
               pill.classList.remove('error');
               label.textContent = 'Save to AuraCloud';
@@ -2609,23 +2617,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 </head>
 <body>
   <h2>☁️ AuraCloud Ingester</h2>
-  <div class="quality-badge">⚡ Полные треки 320 kbps (без заглушек и превью)</div>
+  <div class="quality-badge">⚡ Full tracks at 320 kbps</div>
 
   <div style="background: #1e293b; padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #334155;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-      <span style="font-weight: 600; font-size: 12px; color: #f8fafc;">Яндекс.Музыка:</span>
-      <span id="yandex-status" class="badge badge-err">Проверка...</span>
+      <span style="font-weight: 600; font-size: 12px; color: #f8fafc;">Yandex Music:</span>
+      <span id="yandex-status" class="badge badge-err">Checking...</span>
     </div>
     <div style="font-size: 11px; color: #94a3b8; line-height: 1.4; margin-bottom: 8px;">
-      Без авторизации Яндекс отдает только 30-секундные превью. Авторизуйтесь в 1 клик для скачивания <b>полных 320 kbps треков</b>:
+      Sign in to Yandex to save full tracks at 320 kbps. Without sign-in, only 30-second previews are available.
     </div>
-    <button id="auth-yandex-btn" style="margin-top: 0; background: #e11d48; padding: 8px; font-size: 12px;">🔑 Авторизовать Яндекс (1 клик)</button>
+    <button id="auth-yandex-btn" style="margin-top: 0; background: #e11d48; padding: 8px; font-size: 12px;">🔑 Sign in to Yandex</button>
     <div id="yandex-msg" style="margin-top: 6px; font-size: 11px; text-align: center;"></div>
   </div>
 
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-    <span>Статус сервера:</span>
-    <span id="server-status" class="badge badge-err">Проверка...</span>
+    <span>Server status:</span>
+    <span id="server-status" class="badge badge-err">Checking...</span>
   </div>
 
   <label>Server URL</label>
@@ -2634,8 +2642,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   <label>API Key (Bearer)</label>
   <input type="password" id="apiKey" placeholder="mc_live_..." value="${defaultApiKey}">
 
-  <button id="save-btn">Сохранить настройки</button>
-  <button id="capture-btn" class="secondary-btn">⚡ Захватить текущий трек</button>
+  <button id="save-btn">Save settings</button>
+  <button id="capture-btn" class="secondary-btn">⚡ Save current track</button>
   <div id="status-msg"></div>
 
   <script src="popup.js"></script>
@@ -2662,33 +2670,33 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   function checkYandexAuth() {
     chrome.runtime.sendMessage({ type: 'CHECK_YANDEX_AUTH' }, (res) => {
       if (res && res.isAuthorized) {
-        yandexStatus.textContent = 'Полные треки 320k';
+        yandexStatus.textContent = 'Full tracks · 320 kbps';
         yandexStatus.className = 'badge badge-ok';
-        authYandexBtn.textContent = '🔄 Обновить токен Яндекса';
+        authYandexBtn.textContent = '🔄 Refresh Yandex sign-in';
         authYandexBtn.style.background = '#059669';
       } else {
-        yandexStatus.textContent = 'Требуется (30с превью)';
+        yandexStatus.textContent = 'Sign-in required';
         yandexStatus.className = 'badge badge-err';
-        authYandexBtn.textContent = '🔑 Авторизовать Яндекс (1 клик)';
+        authYandexBtn.textContent = '🔑 Sign in to Yandex';
         authYandexBtn.style.background = '#e11d48';
       }
     });
   }
 
   authYandexBtn.addEventListener('click', () => {
-    yandexMsg.textContent = 'Подключение к Яндекс ID в 1 клик...';
+    yandexMsg.textContent = 'Connecting to Yandex...';
     yandexMsg.style.color = '#38bdf8';
     authYandexBtn.disabled = true;
 
     chrome.runtime.sendMessage({ type: 'AUTH_YANDEX_1CLICK' }, (res) => {
       authYandexBtn.disabled = false;
       if (res && res.success) {
-        yandexMsg.textContent = '✅ Авторизовано! Теперь скачиваются полные песни 320 kbps.';
+        yandexMsg.textContent = '✅ Signed in. Full tracks at 320 kbps are available.';
         yandexMsg.style.color = '#34d399';
         checkYandexAuth();
         setTimeout(() => { yandexMsg.textContent = ''; }, 4000);
       } else {
-        yandexMsg.textContent = '❌ ' + ((res && res.error) || 'Войдите в Яндекс в браузере');
+        yandexMsg.textContent = '❌ ' + ((res && res.error) || 'Sign in to Yandex in your browser.');
         yandexMsg.style.color = '#f87171';
       }
     });
@@ -2698,7 +2706,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const serverUrl = serverInput.value.trim();
     const apiKey = keyInput.value.trim();
     chrome.storage.local.set({ serverUrl, apiKey }, () => {
-      statusMsg.textContent = 'Настройки успешно сохранены!';
+      statusMsg.textContent = 'Settings saved.';
       statusMsg.style.color = '#34d399';
       testConnection();
       setTimeout(() => statusMsg.textContent = '', 2500);
@@ -2708,26 +2716,26 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   function testConnection() {
     chrome.runtime.sendMessage({ type: 'CHECK_SERVER_STATUS' }, (res) => {
       if (res && res.success) {
-        statusBadge.textContent = 'Подключено';
+        statusBadge.textContent = 'Connected';
         statusBadge.className = 'badge badge-ok';
       } else {
-        statusBadge.textContent = 'Недоступен';
+        statusBadge.textContent = 'Unavailable';
         statusBadge.className = 'badge badge-err';
       }
     });
   }
 
   document.getElementById('capture-btn').addEventListener('click', () => {
-    statusMsg.textContent = 'Сканирование активной вкладки...';
+    statusMsg.textContent = 'Checking active tab...';
     statusMsg.style.color = '#38bdf8';
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (!tabs[0]?.id) return;
       chrome.tabs.sendMessage(tabs[0].id, { action: 'TRIGGER_CAPTURE' }, (res) => {
         if (chrome.runtime.lastError) {
-          statusMsg.textContent = 'Нажмите кнопку "Save to AuraCloud" на странице!';
+          statusMsg.textContent = 'Use the “Save to AuraCloud” button on the page.';
           statusMsg.style.color = '#f87171';
         } else {
-          statusMsg.textContent = 'Захват трека запущен...';
+          statusMsg.textContent = 'Track capture started...';
           statusMsg.style.color = '#34d399';
         }
       });
@@ -2737,16 +2745,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 `;
 
   const readme = `# AuraCloud Ingestion Extension (Manifest V3)
-Расширение для прямого скачивания оригинальных MP3 треков (320 kbps) в вашу частную библиотеку AuraCloud.
+Save tracks from supported music sites to your AuraCloud library.
 
-## Как установить в Google Chrome / Brave / Edge / Яндекс.Браузер:
-1. Откройте \`chrome://extensions/\` в вашем браузере.
-2. Включите **«Режим разработчика»** (Developer mode) в правом верхнем углу.
-3. Нажмите **«Загрузить распакованное»** (Load unpacked).
-4. Выберите эту распакованную папку.
-5. Нажмите на иконку AuraCloud в панели расширений, проверьте адрес сервера и API-ключ.
-6. Откройте Яндекс.Музыку (или VK) и включите любой трек.
-7. В правом нижнем углу появится кнопка **«Save to AuraCloud»**. При нажатии расширение напрямую скачает оригинальный MP3 320 kbps и передаст его на ваш сервер!
+## Install in Chrome, Brave, Edge, or another Chromium browser
+1. Open \`chrome://extensions/\` and turn on Developer mode.
+2. Select **Load unpacked** and choose the extracted extension folder.
+3. Open the AuraCloud extension and save the server URL and API key.
+4. Play a track on a supported site and select **Save to AuraCloud**.
 `;
 
   return {

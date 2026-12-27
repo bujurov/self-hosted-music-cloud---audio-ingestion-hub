@@ -25,12 +25,12 @@ export const PrivateLoginView: React.FC<PrivateLoginViewProps> = ({ onLoginSucce
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Ошибка авторизации');
+        throw new Error(data.error || 'Sign in failed.');
       }
 
       onLoginSuccess(data.token, data.user);
     } catch (err: any) {
-      setError(err.message || 'Неверный логин или пароль');
+      setError(err.message || 'Incorrect username or password.');
     } finally {
       setLoading(false);
     }
@@ -51,7 +51,7 @@ export const PrivateLoginView: React.FC<PrivateLoginViewProps> = ({ onLoginSucce
             AuraCloud
           </h1>
           <p className="text-xs text-[#71717a] mt-1 font-medium">
-            Персональный приватный медиа-сервер
+            Your private music library
           </p>
         </div>
 
@@ -61,8 +61,8 @@ export const PrivateLoginView: React.FC<PrivateLoginViewProps> = ({ onLoginSucce
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div className="text-[11px] leading-relaxed text-[#a1a1aa]">
-            <span className="font-semibold text-white block mb-0.5">Закрытый доступ</span>
-            Все страницы и фонотека защищены. Войдите в свою учетную запись. Регистрация доступна только по ссылке-приглашению администратора.
+            <span className="font-semibold text-white block mb-0.5">Private access</span>
+            Sign in to access your library. New accounts require an invitation from an administrator.
           </div>
         </div>
 
@@ -78,7 +78,7 @@ export const PrivateLoginView: React.FC<PrivateLoginViewProps> = ({ onLoginSucce
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-                Имя пользователя (Логин)
+                Username
               </label>
               <div className="relative">
                 <User className="w-4 h-4 text-[#52525b] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -88,7 +88,7 @@ export const PrivateLoginView: React.FC<PrivateLoginViewProps> = ({ onLoginSucce
                   autoFocus
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Введите логин"
+                  placeholder="Enter username"
                   className="w-full bg-[#09090b] border border-[#27272a] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-[#52525b] focus:outline-none focus:border-[#f27d26] transition-colors"
                 />
               </div>
@@ -96,7 +96,7 @@ export const PrivateLoginView: React.FC<PrivateLoginViewProps> = ({ onLoginSucce
 
             <div>
               <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-                Пароль
+                Password
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#52525b] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -120,7 +120,7 @@ export const PrivateLoginView: React.FC<PrivateLoginViewProps> = ({ onLoginSucce
                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <span>Войти в систему</span>
+                  <span>Sign in</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -130,7 +130,7 @@ export const PrivateLoginView: React.FC<PrivateLoginViewProps> = ({ onLoginSucce
 
         {/* Informational Footer */}
         <p className="text-center text-[11px] text-[#52525b] mt-5 leading-relaxed">
-          Если вам отправили публичную ссылку на трек или плейлист, откройте её по прямому адресу ссылки.
+          To open a shared track or playlist, follow its link.
         </p>
       </div>
     </div>

@@ -6,13 +6,13 @@ export function AdminUsersTable({ users, currentUser, onResetPassword, onSetPass
       <div className="bg-[#121216] border border-[#27272a] rounded-2xl overflow-hidden shadow-sm">
         <div className="p-5 border-b border-[#27272a] flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-white">Учетные записи пользователей</h2>
+            <h2 className="text-base font-bold text-white">User accounts</h2>
             <p className="text-xs text-[#a1a1aa]">
-              Зарегистрированные аккаунты, статус доступа и действия управления
+              Registered users, access status, and account actions
             </p>
           </div>
           <span className="text-xs font-mono bg-[#18181b] px-3 py-1 rounded-lg border border-[#27272a] text-[#a1a1aa]">
-            Всего: {users.length}
+            Total: {users.length}
           </span>
         </div>
 
@@ -20,12 +20,12 @@ export function AdminUsersTable({ users, currentUser, onResetPassword, onSetPass
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#27272a] bg-[#18181b]/50 text-[11px] uppercase tracking-wider text-[#71717a]">
-                <th className="py-3 px-5 font-semibold">Пользователь</th>
-                <th className="py-3 px-4 font-semibold">Роль</th>
-                <th className="py-3 px-4 font-semibold">Статус</th>
-                <th className="py-3 px-4 font-semibold">Загружено треков</th>
-                <th className="py-3 px-4 font-semibold">Дата регистрации</th>
-                <th className="py-3 px-5 font-semibold text-right">Действия администратора</th>
+                <th className="py-3 px-5 font-semibold">User</th>
+                <th className="py-3 px-4 font-semibold">Role</th>
+                <th className="py-3 px-4 font-semibold">Status</th>
+                <th className="py-3 px-4 font-semibold">Tracks uploaded</th>
+                <th className="py-3 px-4 font-semibold">Joined</th>
+                <th className="py-3 px-5 font-semibold text-right">Admin actions</th>
               </tr>
             </thead>
             <tbody className="text-xs divide-y divide-[#1e1e2e]">
@@ -47,7 +47,7 @@ export function AdminUsersTable({ users, currentUser, onResetPassword, onSetPass
                             <span>{u.displayName}</span>
                             {isSelf && (
                               <span className="text-[10px] text-[#f27d26] bg-[#f27d26]/10 px-1.5 py-0.2 rounded font-normal">
-                                (Вы)
+                                (You)
                               </span>
                             )}
                           </div>
@@ -74,12 +74,12 @@ export function AdminUsersTable({ users, currentUser, onResetPassword, onSetPass
                       {u.isActive ? (
                         <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                          Активен
+                          Active
                         </span>
                       ) : (
                         <span className="flex items-center gap-1.5 text-red-400 font-medium">
                           <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
-                          Заблокирован
+                          Blocked
                         </span>
                       )}
                     </td>
@@ -100,28 +100,28 @@ export function AdminUsersTable({ users, currentUser, onResetPassword, onSetPass
                         {/* Reset password link */}
                         <button
                           onClick={() => onResetPassword(u)}
-                          title="Создать и скопировать одноразовую ссылку сброса пароля"
+                          title="Create and copy a one-time password reset link"
                           className="px-2.5 py-1.5 bg-[#18181b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-white rounded-lg border border-[#27272a] text-[11px] flex items-center gap-1 transition-colors"
                         >
                           <KeyRound className="w-3.5 h-3.5 text-[#f27d26]" />
-                          <span>Ссылка сброса</span>
+                          <span>Reset link</span>
                         </button>
 
                         {/* Set password directly */}
                         <button
                           onClick={() => onSetPassword(u)}
-                          title="Задать новый пароль пользователю"
+                          title="Set a new user password"
                           className="px-2.5 py-1.5 bg-[#18181b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-white rounded-lg border border-[#27272a] text-[11px] flex items-center gap-1 transition-colors"
                         >
                           <Lock className="w-3.5 h-3.5 text-sky-400" />
-                          <span>Задать пароль</span>
+                          <span>Set password</span>
                         </button>
 
                         {/* Block / Unblock */}
                         {!isSelf && (
                           <button
                             onClick={() => onToggleActive(u)}
-                            title={u.isActive ? 'Заблокировать доступ' : 'Разблокировать доступ'}
+                            title={u.isActive ? 'Block access' : 'Unblock access'}
                             className={`p-1.5 rounded-lg border transition-colors ${
                               u.isActive
                                 ? 'border-red-500/30 text-red-400 hover:bg-red-500/10'

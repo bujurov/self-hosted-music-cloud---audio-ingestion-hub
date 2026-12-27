@@ -34,7 +34,7 @@ function openDatabase(): Promise<IDBDatabase> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('Не удалось открыть локальное хранилище.'));
+    request.onerror = () => reject(request.error || new Error('Could not open local storage.'));
   });
 }
 

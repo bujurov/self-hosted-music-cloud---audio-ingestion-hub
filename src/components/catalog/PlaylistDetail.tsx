@@ -1,5 +1,7 @@
 import { ArrowLeft, Clock, Play, Share2, Trash2 } from 'lucide-react';
 import { Playlist, Track } from '../../types';
+import { useState } from 'react';
+import { Confirm } from '../common/Confirm';
 interface PlaylistDetailProps {
   playlist: Playlist; tracks: Track[]; currentTrack: Track | null; isPlaying: boolean; isOfflineMode: boolean;
   offlineCoverUrls: Record<string, string>; onSelectPlaylist: (id: string | null) => void;
@@ -7,6 +9,7 @@ interface PlaylistDetailProps {
   onDeletePlaylist: (id: string) => void; onRemoveTrackFromPlaylist: (playlistId: string, trackId: string) => void;
 }
 export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTracks, currentTrack, isPlaying, isOfflineMode, offlineCoverUrls, onSelectPlaylist, onPlayTrack, onSharePlaylist, onDeletePlaylist, onRemoveTrackFromPlaylist }: PlaylistDetailProps) {
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const totalDuration = playlistTracks.reduce((total, track) => total + (track.duration || 0), 0);
   const formatDuration = (seconds: number) => [Math.floor(seconds / 60), Math.floor(seconds % 60)].map((part) => String(part).padStart(2, '0')).join(':');
       return (
@@ -67,10 +70,7 @@ export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTrack
               </button>}
               {!isOfflineMode && <button
                 onClick={() => {
-                  if (confirm(`Delete playlist "${activePlaylist.name}"?`)) {
-                    onDeletePlaylist(activePlaylist.id);
-                    onSelectPlaylist(null);
-                  }
+                  setIsDeleteConfirmOpen(true);
                 }}
                 className="px-3.5 py-2 rounded-md bg-[#18181b] hover:bg-red-500/10 text-red-400 border border-[#27272a] font-semibold text-xs flex items-center gap-2 transition-colors"
               >
@@ -154,12 +154,13 @@ export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTrack
           {playlistTracks.length === 0 && (
             <div className="text-center py-12 text-[#52525b]">
               <p className="text-xs">
-                {isOfflineMode ? 'В этом плейлисте нет треков, сохранённых на устройстве.' : 'No tracks in this playlist yet.'}
+                {isOfflineMode ? 'This playlist has no tracks saved on this device.' : 'No tracks in this playlist yet.'}
               </p>
               {!isOfflineMode && <p className="text-[11px] mt-1">Add tracks using the menu button on any track row.</p>}
             </div>
           )}
         </div>
+        <Confirm open={isDeleteConfirmOpen} title="Delete playlist?" message={`Delete “${activePlaylist.name}”?`} confirmLabel="Delete playlist" onCancel={() => setIsDeleteConfirmOpen(false)} onConfirm={() => { onDeletePlaylist(activePlaylist.id); onSelectPlaylist(null); setIsDeleteConfirmOpen(false); }} />
       </div>
     );
 }

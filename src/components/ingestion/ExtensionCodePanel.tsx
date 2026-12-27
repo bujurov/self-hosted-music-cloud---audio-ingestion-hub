@@ -33,34 +33,34 @@ export function ExtensionCodePanel({ activeTab, codeFiles, selectedFile, copiedC
               <button
                 onClick={() => onCopyCode(codeFiles[selectedFile] || '')}
                 className="px-2.5 py-1.5 rounded bg-[#18181b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] text-xs font-mono flex items-center gap-1.5 border border-[#27272a] transition-colors"
-                title="Скопировать код текущего файла в буфер обмена"
+                title="Copy this file's code"
               >
                 {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedCode ? 'Скопировано!' : 'Копировать'}</span>
+                <span>{copiedCode ? 'Copied!' : 'Copy'}</span>
               </button>
 
               <button
                 onClick={() => onDownloadFile(selectedFile, codeFiles[selectedFile] || '')}
                 className="px-2.5 py-1.5 rounded bg-[#18181b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] text-xs font-mono flex items-center gap-1.5 border border-[#27272a] transition-colors"
-                title="Скачать данный файл отдельно"
+                title="Download this file"
               >
                 <FileDown className="w-3.5 h-3.5 text-[#f27d26]" />
-                <span>Скачать {selectedFile}</span>
+                <span>Download {selectedFile}</span>
               </button>
 
               <button
                 onClick={onDownloadAll}
                 className="px-2.5 py-1.5 rounded bg-[#f27d26]/10 hover:bg-[#f27d26]/20 text-[#f27d26] text-xs font-mono flex items-center gap-1.5 border border-[#f27d26]/30 transition-colors"
-                title="Скачать все файлы по очереди без архивации"
+                title="Download files individually"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Все файлы</span>
+                <span>All files</span>
               </button>
             </div>
           </div>
 
           <div className="p-4 bg-[#09090b] overflow-x-auto max-h-[460px] font-mono text-xs text-[#a1a1aa] leading-relaxed">
-            <pre>{codeFiles[selectedFile] || '// Загрузка содержимого файла...'}</pre>
+            <pre>{codeFiles[selectedFile] || '// Loading file...'}</pre>
           </div>
         </div>
       )}

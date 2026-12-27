@@ -34,14 +34,14 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
       const data = await res.json();
       if (!res.ok || !data.valid) {
         setValid(false);
-        setError(data.error || 'Ссылка сброса недействительна или срок действия истек');
+        setError(data.error || 'This password reset link is invalid or has expired.');
       } else {
         setValid(true);
         setUser(data.user);
       }
     } catch {
       setValid(false);
-      setError('Ошибка соединения с сервером при проверке ссылки');
+      setError('Could not verify the link with the server.');
     } finally {
       setLoading(false);
     }
@@ -52,12 +52,12 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
     setFormError(null);
 
     if (password.length < 6) {
-      setFormError('Пароль должен содержать минимум 6 символов');
+      setFormError('Password must be at least 6 characters.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setFormError('Введенные пароли не совпадают');
+      setFormError('Passwords do not match.');
       return;
     }
 
@@ -70,7 +70,7 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Не удалось сбросить пароль');
+        throw new Error(data.error || 'Could not reset the password.');
       }
 
       setResetDone(true);
@@ -78,7 +78,7 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
         onSuccess();
       }, 2000);
     } catch (err: any) {
-      setFormError(err.message || 'Ошибка при сохранении пароля');
+      setFormError(err.message || 'Could not save the password.');
     } finally {
       setSubmitting(false);
     }
@@ -91,14 +91,14 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
           <div className="w-12 h-12 bg-[#f27d26] rounded-xl flex items-center justify-center text-white shadow-lg mb-3">
             <KeyRound className="w-6 h-6 stroke-[2.2]" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-white">Сброс пароля</h1>
+          <h1 className="text-xl font-bold tracking-tight text-white">Reset password</h1>
           <p className="text-xs text-[#a1a1aa] mt-1">AuraCloud Account Recovery</p>
         </div>
 
         {loading ? (
           <div className="py-12 text-center space-y-3">
             <div className="w-8 h-8 border-2 border-[#f27d26] border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs text-[#a1a1aa]">Проверка ссылки восстановления...</p>
+            <p className="text-xs text-[#a1a1aa]">Checking reset link...</p>
           </div>
         ) : !valid ? (
           <div className="text-center py-4 space-y-4">
@@ -106,14 +106,14 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
               <AlertCircle className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-white">Ссылка недействительна</h2>
+              <h2 className="text-base font-semibold text-white">Invalid link</h2>
               <p className="text-xs text-[#a1a1aa]">{error}</p>
             </div>
             <button
               onClick={onCancel}
               className="w-full py-2.5 px-4 rounded-xl bg-[#27272a] hover:bg-[#3f3f46] text-white text-xs font-semibold transition-colors"
             >
-              Вернуться на главную
+              Back to home
             </button>
           </div>
         ) : resetDone ? (
@@ -122,14 +122,14 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-lg font-bold text-white">Пароль успешно обновлен!</h2>
-              <p className="text-xs text-[#a1a1aa]">Вы будете перенаправлены на форму входа...</p>
+              <h2 className="text-lg font-bold text-white">Password updated</h2>
+              <p className="text-xs text-[#a1a1aa]">Redirecting to sign in...</p>
             </div>
           </div>
         ) : (
           <div>
             <div className="mb-4 p-3 bg-[#18181b] border border-[#27272a] rounded-xl text-xs text-[#a1a1aa]">
-              Сброс пароля для аккаунта:{' '}
+              Reset password for:{' '}
               <span className="font-semibold text-white">
                 {user?.displayName} (@{user?.username})
               </span>
@@ -145,7 +145,7 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
             <form onSubmit={handleReset} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-                  Новый пароль
+                  New password
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#52525b] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -162,7 +162,7 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-                  Подтвердите новый пароль
+                  Confirm new password
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#52525b] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -182,7 +182,7 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
                 disabled={submitting}
                 className="w-full py-3 px-4 rounded-xl bg-[#f27d26] hover:bg-[#d96c1d] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-lg shadow-[#f27d26]/20 cursor-pointer"
               >
-                {submitting ? 'Сохранение...' : 'Установить новый пароль'}
+                {submitting ? 'Saving...' : 'Set new password'}
               </button>
             </form>
           </div>

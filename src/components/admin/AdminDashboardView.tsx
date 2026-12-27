@@ -79,7 +79,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       }
     } catch (e) {
       console.error(e);
-      showToast('Ошибка загрузки данных админ-панели');
+      showToast('Could not load admin data.');
     } finally {
       setLoading(false);
     }
@@ -103,14 +103,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Не удалось создать приглашение');
+      if (!res.ok) throw new Error(data.error || 'Could not create invitation.');
 
       setNewlyCreatedInvite(data.invite);
       setInviteNote('');
-      showToast('Приглашение успешно создано!');
+      showToast('Invitation created.');
       loadData();
     } catch (err: any) {
-      showToast(err.message || 'Ошибка создания приглашения');
+      showToast(err.message || 'Could not create invitation.');
     } finally {
       setGeneratingInvite(false);
     }
@@ -119,7 +119,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const handleCopy = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
-    showToast('Ссылка скопирована в буфер обмена');
+    showToast('Link copied.');
     setTimeout(() => setCopiedId(null), 2500);
   };
 
@@ -130,12 +130,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         headers: { Authorization: `Bearer ${authToken}` },
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Ошибка');
+      if (!res.ok) throw new Error(data.error || 'Request failed.');
 
-      showToast(data.isActive ? `Пользователь ${user.username} разблокирован` : `Пользователь ${user.username} заблокирован`);
+      showToast(data.isActive ? `User ${user.username} was unblocked.` : `User ${user.username} was blocked.`);
       loadData();
     } catch (err: any) {
-      showToast(err.message || 'Не удалось изменить статус');
+      showToast(err.message || 'Could not update access.');
     }
   };
 
@@ -146,14 +146,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         headers: { Authorization: `Bearer ${authToken}` },
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Ошибка генерации ссылки');
+      if (!res.ok) throw new Error(data.error || 'Could not create reset link.');
 
       if (data.resetUrl) {
         navigator.clipboard.writeText(data.resetUrl);
-        showToast(`Ссылка сброса пароля для ${user.username} скопирована!`);
+        showToast(`Password reset link for ${user.username} copied.`);
       }
     } catch (err: any) {
-      showToast(err.message || 'Ошибка генерации ссылки сброса');
+      showToast(err.message || 'Could not create reset link.');
     }
   };
 
@@ -172,13 +172,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         body: JSON.stringify({ password: newDirectPassword }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Ошибка');
+      if (!res.ok) throw new Error(data.error || 'Request failed.');
 
-      showToast(`Пароль для ${passwordModalUser.username} успешно обновлен`);
+      showToast(`Password updated for ${passwordModalUser.username}.`);
       setPasswordModalUser(null);
       setNewDirectPassword('');
     } catch (err: any) {
-      showToast(err.message || 'Ошибка изменения пароля');
+      showToast(err.message || 'Could not update password.');
     } finally {
       setSavingPassword(false);
     }
@@ -190,11 +190,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         method: 'DELETE',
         headers: { Authorization: `Bearer ${authToken}` },
       });
-      if (!res.ok) throw new Error('Ошибка удаления');
-      showToast('Приглашение отозвано');
+      if (!res.ok) throw new Error('Could not revoke invitation.');
+      showToast('Invitation revoked.');
       loadData();
     } catch {
-      showToast('Не удалось отозвать приглашение');
+      showToast('Could not revoke invitation.');
     }
   };
 
@@ -209,13 +209,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <span>Управление доступом</span>
+            <span>Access management</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#f27d26]/10 text-[#f27d26] border border-[#f27d26]/30 font-semibold uppercase tracking-wider">
               Admin Area
             </span>
           </h1>
           <p className="text-xs text-[#a1a1aa] mt-1">
-            Контроль пользователей, закрытая регистрация по инвайтам и сброс паролей
+            Manage users, invitations, and password resets.
           </p>
         </div>
 
@@ -224,7 +224,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#18181b] hover:bg-[#27272a] border border-[#27272a] text-xs font-medium text-white transition-colors"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Обновить данные</span>
+          <span>Refresh data</span>
         </button>
       </div>
 

@@ -16,6 +16,7 @@ export function useExtensionAssets() {
   const [downloadSuccessMsg, setDownloadSuccessMsg] = useState<string | null>(null);
   const [folderSuccessMsg, setFolderSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
 
   const fetchFiles = async () => {
     try {
@@ -54,7 +55,7 @@ export function useExtensionAssets() {
     if (Object.keys(codeFiles).length > 0) return codeFiles;
     const response = await fetch('/api/v1/extension/files');
     const data = await response.json();
-    if (!data.files || Object.keys(data.files).length === 0) throw new Error('Файлы расширения еще не загружены с сервера.');
+    if (!data.files || Object.keys(data.files).length === 0) throw new Error('Extension files are not available on the server yet.');
     setCodeFiles(data.files);
     return data.files as Record<string, string>;
   };
@@ -69,17 +70,17 @@ export function useExtensionAssets() {
         zip.file(filename, String(content), { date: now, createFolders: true, unixPermissions: 0o644, dosPermissions: 0x20 });
       }
       const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 }, platform: 'DOS' });
-      if (blob.size < 500) throw new Error('Сгенерированный архив пуст.');
+      if (blob.size < 500) throw new Error('The generated archive is empty.');
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url; anchor.download = 'auracloud-extension-v3.zip';
       document.body.appendChild(anchor); anchor.click(); anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-      setDownloadSuccessMsg('Архив успешно собран прямо в браузере и сохранен (.ZIP)!');
+      setDownloadSuccessMsg('Archive created and downloaded.');
       window.setTimeout(() => setDownloadSuccessMsg(null), 5000);
     } catch (error) {
       console.error('JSZip generation failed:', error);
-      setErrorMsg(error instanceof Error ? error.message : 'Ошибка генерации архива. Попробуйте открыть прямую ссылку.');
+      setErrorMsg(error instanceof Error ? error.message : 'Could not create the archive. Try the direct download link.');
       window.open('/api/v1/extension/download', '_blank');
     } finally { setIsZipping(false); }
   };
@@ -87,7 +88,7 @@ export function useExtensionAssets() {
   const handleSaveAsUnpackedFolder = async () => {
     const picker = (window as Window & { showDirectoryPicker?: (options: { id: string; mode: 'readwrite' }) => Promise<any> }).showDirectoryPicker;
     if (!picker) {
-      alert('Ваш браузер не поддерживает прямое сохранение папок. Пожалуйста, используйте кнопку "Скачать архив (.ZIP)".');
+      setNoticeMsg('This browser cannot save folders directly. Download the ZIP archive instead.');
       return;
     }
     try {
@@ -99,12 +100,12 @@ export function useExtensionAssets() {
         const writable = await file.createWritable();
         await writable.write(content); await writable.close();
       }
-      setFolderSuccessMsg(`Все ${Object.keys(files).length} файлов расширения записаны прямо в папку на вашем диске! Теперь в chrome://extensions выберите эту папку.`);
+      setFolderSuccessMsg(`Saved ${Object.keys(files).length} extension files. Select this folder in chrome://extensions.`);
       window.setTimeout(() => setFolderSuccessMsg(null), 8000);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         console.error('Directory write error:', error);
-        setErrorMsg(`Ошибка записи в папку: ${error instanceof Error ? error.message : String(error)}`);
+        setErrorMsg(`Could not save the folder: ${error instanceof Error ? error.message : String(error)}`);
       }
     } finally { setIsSavingFolder(false); }
   };
@@ -124,7 +125,7 @@ export function useExtensionAssets() {
   };
 
   return { apiKey, serverUrl, copiedKey, copiedUrl, copiedCode, codeFiles, selectedFile, setSelectedFile,
-    isZipping, isSavingFolder, downloadSuccessMsg, folderSuccessMsg, errorMsg, handleCopy,
+    isZipping, isSavingFolder, downloadSuccessMsg, folderSuccessMsg, errorMsg, noticeMsg, setNoticeMsg, handleCopy,
     handleGenerateNewKey, handleDownloadZipClient, handleSaveAsUnpackedFolder,
     handleDownloadSingleFile, handleDownloadAllIndividualFiles };
 }

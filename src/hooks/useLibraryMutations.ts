@@ -23,10 +23,10 @@ export function useLibraryMutations({ authToken, currentUser, library, playback,
     try {
       const estimate = await navigator.storage?.estimate?.();
       if (estimate?.quota && estimate.quota - (estimate.usage || 0) < track.size) {
-        throw new Error('Недостаточно свободного места в хранилище браузера. Освободите место и попробуйте снова.');
+        throw new Error('Not enough browser storage. Free up space and try again.');
       }
       const response = await fetch(`/api/v1/tracks/stream/${track.id}?auth_token=${encodeURIComponent(authToken)}`);
-      if (!response.ok || !response.body) throw new Error('Не удалось скачать трек. Проверьте подключение и войдите снова.');
+      if (!response.ok || !response.body) throw new Error('Could not download the track. Check your connection and sign in again.');
       const reader = response.body.getReader();
       const chunks: Uint8Array[] = [];
       const total = Number(response.headers.get('Content-Length')) || track.size || 0;
@@ -49,9 +49,9 @@ export function useLibraryMutations({ authToken, currentUser, library, playback,
       const saved: OfflineTrack = { userId: currentUser.id, track, audio, cover, savedAt: Date.now(), size: audio.size + (cover?.size || 0) };
       await saveOfflineTrack(saved);
       setOfflineTracks((current) => [...current.filter((item) => item.track.id !== track.id), saved]);
-      showToast(`«${track.title}» сохранён для офлайн-прослушивания`);
+      showToast(`“${track.title}” saved for offline listening.`);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Не удалось сохранить трек офлайн.');
+      showToast(error instanceof Error ? error.message : 'Could not save the track for offline listening.');
     } finally {
       setDownloadProgress((current) => { const next = { ...current }; delete next[track.id]; return next; });
     }
@@ -111,7 +111,7 @@ export function useLibraryMutations({ authToken, currentUser, library, playback,
       });
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(data?.error || 'Не удалось изменить избранное.');
+        throw new Error(data?.error || 'Could not update favorites.');
       }
     } catch (error) {
       setTracks((current) => current.map((item) => item.id === trackId ? { ...item, favorite: track.favorite } : item));
@@ -119,7 +119,7 @@ export function useLibraryMutations({ authToken, currentUser, library, playback,
         setOfflineTracks((current) => current.map((item) => item.track.id === trackId ? savedTrack : item));
         void saveOfflineTrack(savedTrack).catch(console.error);
       }
-      showToast(error instanceof Error ? error.message : 'Не удалось изменить избранное.');
+      showToast(error instanceof Error ? error.message : 'Could not update favorites.');
     }
   };
 

@@ -87,7 +87,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
           <h1 className="text-3xl font-bold tracking-tight text-[#fafafa]">Playlists</h1>
           <p className="text-xs text-[#a1a1aa] mt-0.5">
             {isOfflineMode
-              ? 'Плейлисты сохранены на этом устройстве; доступны только сохранённые офлайн-треки.'
+              ? 'Playlists saved on this device include only tracks saved for offline listening.'
               : 'Custom audio collections with shareable secret links'}
           </p>
         </div>

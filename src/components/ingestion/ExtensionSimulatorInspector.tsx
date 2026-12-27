@@ -7,10 +7,10 @@ export function ExtensionSimulatorInspector({ response }: ExtensionSimulatorInsp
             <div className="bg-[#18181b] p-5 rounded-xl border border-[#27272a] space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[#fafafa] flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-[#f27d26]" />
-                Инспектор ответа API
+                API response
               </h4>
               <p className="text-xs text-[#a1a1aa]">
-                Отображает ответ сервера и статус создания аудиофайла в облачном хранилище
+                Server response and audio upload status.
               </p>
 
               {response ? (
@@ -19,17 +19,17 @@ export function ExtensionSimulatorInspector({ response }: ExtensionSimulatorInsp
                 </pre>
               ) : (
                 <div className="bg-[#09090b] p-8 rounded-lg border border-[#27272a] text-center text-xs text-[#52525b]">
-                  Запустите тест слева, чтобы увидеть лог ответа сервера
+                  Run a test to view the server response.
                 </div>
               )}
             </div>
 
             <div className="bg-[#18181b] p-5 rounded-xl border border-[#27272a] space-y-2">
-              <h4 className="text-xs font-bold text-[#fafafa]">Архитектура расширения</h4>
+              <h4 className="text-xs font-bold text-[#fafafa]">Extension overview</h4>
               <ul className="text-xs text-[#a1a1aa] space-y-1.5 list-disc list-inside">
-                <li><strong className="text-white">Сценарий A (VK, Яндекс):</strong> Перехват URL аудиопотока и ID3-тегов через DOM и MediaSession API.</li>
-                <li><strong className="text-white">Сценарий B (Spotify Web):</strong> Использование <code className="text-[#f27d26]">chrome.tabCapture</code> для захвата потока в реальном времени.</li>
-                <li><strong className="text-white">Безопасность:</strong> Авторизация по Bearer-токену на каждый запрос.</li>
+                <li><strong className="text-white">VK and Yandex:</strong> Detects audio stream URLs and track metadata.</li>
+                <li><strong className="text-white">Spotify Web:</strong> Uses <code className="text-[#f27d26]">chrome.tabCapture</code> to capture audio in real time.</li>
+                <li><strong className="text-white">Security:</strong> Authenticates each request with a bearer token.</li>
               </ul>
             </div>
           </div>

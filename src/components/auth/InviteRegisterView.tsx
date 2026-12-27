@@ -43,14 +43,14 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
       const data = await res.json();
       if (!res.ok || !data.valid) {
         setValid(false);
-        setError(data.error || 'Ссылка приглашения недействительна или срок её действия истек');
+        setError(data.error || 'This invitation link is invalid or has expired.');
       } else {
         setValid(true);
         setInviteInfo(data);
       }
     } catch (err: any) {
       setValid(false);
-      setError('Не удалось связаться с сервером для проверки приглашения');
+      setError('Could not verify the invitation with the server.');
     } finally {
       setLoading(false);
     }
@@ -62,17 +62,17 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
 
     const cleanUser = username.trim().toLowerCase();
     if (cleanUser.length < 3) {
-      setFormError('Логин должен содержать минимум 3 символа (буквы, цифры)');
+      setFormError('Username must have at least 3 letters or numbers.');
       return;
     }
 
     if (password.length < 6) {
-      setFormError('Пароль должен быть длиной не менее 6 символов');
+      setFormError('Password must be at least 6 characters.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setFormError('Введенные пароли не совпадают');
+      setFormError('Passwords do not match.');
       return;
     }
 
@@ -91,13 +91,13 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Не удалось зарегистрироваться');
+        throw new Error(data.error || 'Registration failed.');
       }
 
       // Successful registration & auto-login
       onRegisterSuccess(data.token, data.user);
     } catch (err: any) {
-      setFormError(err.message || 'Ошибка регистрации');
+      setFormError(err.message || 'Registration failed.');
     } finally {
       setSubmitting(false);
     }
@@ -118,14 +118,14 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
             AuraCloud Music Hub
           </h1>
           <p className="text-xs text-[#a1a1aa] mt-1">
-            Персональное защищенное медиа-облако
+            Your private music library
           </p>
         </div>
 
         {loading ? (
           <div className="py-12 text-center space-y-3">
             <div className="w-8 h-8 border-2 border-[#f27d26] border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs text-[#a1a1aa]">Проверка персонального приглашения...</p>
+            <p className="text-xs text-[#a1a1aa]">Checking invitation...</p>
           </div>
         ) : !valid ? (
           <div className="space-y-5 text-center py-4">
@@ -133,19 +133,19 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
               <AlertCircle className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-white">Приглашение недоступно</h2>
+              <h2 className="text-base font-semibold text-white">Invitation unavailable</h2>
               <p className="text-xs text-[#a1a1aa] leading-relaxed">
-                {error || 'Ссылка приглашения недействительна, была отозвана или уже использована.'}
+                {error || 'This invitation link is invalid, revoked, or already used.'}
               </p>
             </div>
             <div className="p-3 bg-[#18181b] rounded-xl border border-[#27272a] text-[11px] text-[#71717a] text-left">
-              <span className="font-semibold text-[#a1a1aa]">Защита доступа:</span> регистрация в системе открыта только по действующим индивидуальным ссылкам-приглашениям от администратора.
+              <span className="font-semibold text-[#a1a1aa]">Private access:</span> registration requires a valid invitation link from an administrator.
             </div>
             <button
               onClick={onCancel}
               className="w-full py-2.5 px-4 rounded-xl bg-[#27272a] hover:bg-[#3f3f46] text-white text-xs font-semibold transition-colors"
             >
-              Перейти на главную страницу
+              Back to home
             </button>
           </div>
         ) : (
@@ -155,12 +155,12 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
               <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
               <div className="text-xs space-y-1 text-left">
                 <div className="font-semibold text-emerald-400 flex items-center gap-1.5">
-                  Приглашение подтверждено
+                  Invitation verified
                 </div>
                 <div className="text-[#a1a1aa]">
-                  Кем выдано:{' '}
+                  Invited by:{' '}
                   <span className="text-white font-medium">
-                    {inviteInfo?.creator?.displayName || 'Администратор'}
+                    {inviteInfo?.creator?.displayName || 'Administrator'}
                   </span>
                 </div>
                 {inviteInfo?.note && (
@@ -179,7 +179,7 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
             <form onSubmit={handleRegister} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-                  Логин учетной записи <span className="text-red-400">*</span>
+                  Username <span className="text-red-400">*</span>
                 </label>
                 <div className="relative">
                   <User className="w-4 h-4 text-[#52525b] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -193,26 +193,26 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
                   />
                 </div>
                 <p className="text-[10px] text-[#52525b] mt-1">
-                  Используется для входа в систему (латинские буквы, цифры, _)
+                  Used to sign in (letters, numbers, and _)
                 </p>
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-                  Ваше отображаемое имя
+                  Display name
                 </label>
                 <input
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Иван Петров"
+                  placeholder="Alex Morgan"
                   className="w-full bg-[#09090b] border border-[#27272a] rounded-xl px-4 py-2.5 text-sm text-white placeholder-[#52525b] focus:outline-none focus:border-[#f27d26] transition-colors"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-                  Пароль <span className="text-red-400">*</span>
+                  Password <span className="text-red-400">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#52525b] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -229,7 +229,7 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-                  Подтверждение пароля <span className="text-red-400">*</span>
+                  Confirm password <span className="text-red-400">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#52525b] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -253,11 +253,11 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
                   {submitting ? (
                     <span className="flex items-center gap-2">
                       <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Создание аккаунта...
+                      Creating account...
                     </span>
                   ) : (
                     <>
-                      <span>Зарегистрироваться и войти</span>
+                      <span>Create account and sign in</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -271,7 +271,7 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
                 onClick={onCancel}
                 className="text-xs text-[#71717a] hover:text-[#a1a1aa] transition-colors"
               >
-                Отмена и переход ко входу
+                Cancel and return to sign in
               </button>
             </div>
           </div>

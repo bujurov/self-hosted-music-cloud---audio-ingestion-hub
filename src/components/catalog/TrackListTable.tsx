@@ -76,7 +76,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
           <h1 className="text-3xl font-bold tracking-tight text-[#fafafa]">{title}</h1>
           <p className="text-xs text-[#a1a1aa] mt-0.5">
             {isOfflineMode
-              ? `Сохранённые на этом устройстве треки · ${tracks.length} доступно офлайн`
+              ? `Tracks saved on this device · ${tracks.length} available offline`
               : 'Lossless audio catalog with instant HTTP Range seeking'}
           </p>
         </div>
@@ -104,7 +104,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
                 <th className="pb-3 pt-3 px-4 font-medium">Artist</th>
                 <th className="pb-3 pt-3 px-4 font-medium hidden md:table-cell">Album</th>
                 <th className="pb-3 pt-3 px-4 font-medium hidden lg:table-cell">Source</th>
-                <th className="pb-3 pt-3 px-4 font-medium hidden sm:table-cell">Загрузил</th>
+                <th className="pb-3 pt-3 px-4 font-medium hidden sm:table-cell">Added by</th>
                 <th className="pb-3 pt-3 px-4 font-medium text-right hidden sm:table-cell">Bitrate</th>
                 <th className="pb-3 pt-3 px-4 font-medium text-right w-24">
                   <Clock className="w-3.5 h-3.5 inline mr-1" />
@@ -129,11 +129,11 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
           {filteredTracks.length === 0 && (
             <div className="text-center py-16 text-[#52525b] space-y-2">
               <p className="text-sm">
-                {isOfflineMode ? 'Нет сохранённых офлайн-треков' : 'No tracks found matching your filter'}
+                {isOfflineMode ? 'No tracks saved for offline listening' : 'No tracks match your filter'}
               </p>
               <p className="text-xs text-[#71717a]">
                 {isOfflineMode
-                  ? 'Офлайн-копии можно сохранять из музыкального каталога при подключении к серверу.'
+                  ? 'Save tracks for offline listening from the library while connected to the server.'
                   : 'Try adjusting the search query or upload audio files via the left sidebar.'}
               </p>
             </div>

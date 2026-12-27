@@ -36,13 +36,13 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Ошибка входа');
+        throw new Error(data.error || 'Sign in failed.');
       }
 
       onLoginSuccess(data.token, data.user);
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Неверный логин или пароль');
+      setError(err.message || 'Incorrect username or password.');
     } finally {
       setLoading(false);
     }
@@ -63,8 +63,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             <Lock className="w-5 h-5 stroke-[2.2]" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">Вход в AuraCloud</h2>
-            <p className="text-xs text-[#a1a1aa]">Авторизация в приватной фонотеке</p>
+            <h2 className="text-lg font-bold text-white">Sign in to AuraCloud</h2>
+            <p className="text-xs text-[#a1a1aa]">Access your private music library</p>
           </div>
         </div>
 
@@ -72,7 +72,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         <div className="mb-4 p-3 bg-[#18181b] rounded-xl border border-[#27272a] text-xs text-[#a1a1aa] flex items-start gap-2.5">
           <ShieldCheck className="w-4 h-4 text-[#f27d26] flex-shrink-0 mt-0.5" />
           <div>
-            <span className="text-white font-medium">Закрытая регистрация:</span> Новые пользователи могут зарегистрироваться только по индивидуальной ссылке-приглашению от администратора.
+            <span className="text-white font-medium">Invitations required:</span> New users need an invitation link from an administrator.
           </div>
         </div>
 
@@ -86,7 +86,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-              Логин
+              Username
             </label>
             <div className="relative">
               <User className="w-4 h-4 text-[#52525b] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -103,7 +103,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-              Пароль
+              Password
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-[#52525b] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -127,7 +127,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
             ) : (
               <>
-                <span>Войти в аккаунт</span>
+                <span>Sign in</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}

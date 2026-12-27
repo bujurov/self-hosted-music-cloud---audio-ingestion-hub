@@ -18,10 +18,10 @@ export function AdminInviteGenerator(props: AdminInviteGeneratorProps) {
           </div>
           <div>
             <h2 className="text-base font-bold text-white">
-              Создать персональную ссылку-приглашение
+              Create invitation link
             </h2>
             <p className="text-xs text-[#a1a1aa]">
-              Только по этой ссылке пользователь сможет зарегистрировать свой аккаунт
+              Users can register with this link.
             </p>
           </div>
         </div>
@@ -29,44 +29,44 @@ export function AdminInviteGenerator(props: AdminInviteGeneratorProps) {
         <form onSubmit={onCreateInvite} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div className="md:col-span-2">
             <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-              Примечание (для кого инвайт)
+              Note (who is this for?)
             </label>
             <input
               type="text"
               value={inviteNote}
               onChange={(e) => onInviteNoteChange(e.target.value)}
-              placeholder="Например: Звукорежиссер Иван, коллега по студии"
+              placeholder="For example: Alex, studio colleague"
               className="w-full bg-[#09090b] border border-[#27272a] rounded-xl px-4 py-2.5 text-xs text-white placeholder-[#52525b] focus:outline-none focus:border-[#f27d26] transition-colors"
             />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-              Роль аккаунта
+              Account role
             </label>
             <select
               value={targetRole}
               onChange={(e) => onTargetRoleChange(e.target.value as 'user' | 'admin')}
               className="w-full bg-[#09090b] border border-[#27272a] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#f27d26] transition-colors"
             >
-              <option value="user">Пользователь (User)</option>
-              <option value="admin">Администратор (Admin)</option>
+              <option value="user">User</option>
+              <option value="admin">Administrator</option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-[#a1a1aa] mb-1.5">
-              Срок действия ссылки
+              Link expiration
             </label>
             <select
               value={expiresDays}
               onChange={(e) => onExpiresDaysChange(e.target.value)}
               className="w-full bg-[#09090b] border border-[#27272a] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#f27d26] transition-colors"
             >
-              <option value="1">1 день (24 часа)</option>
-              <option value="3">3 дня</option>
-              <option value="7">7 дней (рекомендуется)</option>
-              <option value="30">30 дней</option>
+              <option value="1">1 day (24 hours)</option>
+              <option value="3">3 days</option>
+              <option value="7">7 days (recommended)</option>
+              <option value="30">30 days</option>
             </select>
           </div>
 
@@ -77,7 +77,7 @@ export function AdminInviteGenerator(props: AdminInviteGeneratorProps) {
               className="py-2.5 px-5 rounded-xl bg-[#f27d26] hover:bg-[#d96c1d] disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer shadow-md"
             >
               <UserPlus className="w-4 h-4" />
-              <span>{generatingInvite ? 'Генерация ссылки...' : 'Сгенерировать ссылку'}</span>
+              <span>{generatingInvite ? 'Creating link...' : 'Create invitation'}</span>
             </button>
           </div>
         </form>
@@ -88,10 +88,10 @@ export function AdminInviteGenerator(props: AdminInviteGeneratorProps) {
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
-                Ссылка создана и готова к отправке:
+                Invitation link is ready to share:
               </span>
               <span className="text-[10px] text-[#71717a]">
-                Действует до {new Date(newlyCreatedInvite.expiresAt).toLocaleDateString()}
+                Expires {new Date(newlyCreatedInvite.expiresAt).toLocaleDateString()}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -106,7 +106,7 @@ export function AdminInviteGenerator(props: AdminInviteGeneratorProps) {
                 className="px-4 py-2 bg-[#27272a] hover:bg-[#3f3f46] text-white rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
               >
                 {copiedId === 'new-invite' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                <span>{copiedId === 'new-invite' ? 'Скопировано' : 'Копировать'}</span>
+                <span>{copiedId === 'new-invite' ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
           </div>

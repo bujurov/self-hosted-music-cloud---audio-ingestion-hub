@@ -35,13 +35,13 @@ export function WorkspaceHeader({ activeTab, isServerOnline, currentUser, onLogo
                 <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.2 rounded bg-[#f27d26]/10 text-[#f27d26] border border-[#f27d26]/30">Admin</span>
               ) : <span className="text-[10px] uppercase font-semibold px-1.5 py-0.2 rounded bg-[#27272a] text-[#a1a1aa]">User</span>}
             </div>
-            <button onClick={onLogout} title="Выйти из учетной записи" className="p-1 text-[#71717a] hover:text-red-400 rounded hover:bg-[#27272a] transition-colors ml-1">
+            <button onClick={onLogout} title="Sign out" className="p-1 text-[#71717a] hover:text-red-400 rounded hover:bg-[#27272a] transition-colors ml-1">
               <LogOut className="w-3.5 h-3.5" />
             </button>
           </div>
         ) : (
           <button onClick={onLogin} className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#18181b] hover:bg-[#27272a] border border-[#27272a] text-xs font-semibold text-white transition-colors">
-            <LogIn className="w-3.5 h-3.5 text-[#f27d26]" /><span>Войти</span>
+            <LogIn className="w-3.5 h-3.5 text-[#f27d26]" /><span>Sign in</span>
           </button>
         )}
         <button onClick={onOpenUpload} disabled={isServerOnline === false}
