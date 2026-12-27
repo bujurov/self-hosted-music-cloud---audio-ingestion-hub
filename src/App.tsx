@@ -2,47 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { Sidebar } from './components/navigation/Sidebar';
 import { LibraryContent } from './components/navigation/LibraryContent';
 import { AudioPlayer } from './components/player/AudioPlayer';
-import { TrackListTable } from './components/catalog/TrackListTable';
-import { AlbumsView } from './components/catalog/AlbumsView';
-import { ArtistsView } from './components/catalog/ArtistsView';
-import { PlaylistsView } from './components/catalog/PlaylistsView';
-import { ExtensionHub } from './components/ingestion/ExtensionHub';
 import { UploadModal } from './components/ingestion/UploadModal';
 import { ShareModal } from './components/sharing/ShareModal';
 import { PublicShareView } from './components/sharing/PublicShareView';
 import { MetadataEditModal } from './components/catalog/MetadataEditModal';
 import { QueueDrawer } from './components/player/QueueDrawer';
-import { SharedLinksView } from './components/sharing/SharedLinksView';
-import { StorageSettings } from './components/admin/StorageSettings';
-import { AdminDashboardView } from './components/admin/AdminDashboardView';
 import { InviteRegisterView } from './components/auth/InviteRegisterView';
 import { PasswordResetView } from './components/auth/PasswordResetView';
 import { LoginModal } from './components/auth/LoginModal';
 import { PrivateLoginView } from './components/auth/PrivateLoginView';
-import { Track, Playlist, ServerStats, User } from './types';
+import { Track, Playlist, User } from './types';
 import { usePlaybackController } from './hooks/usePlaybackController';
 import { useLibraryData } from './hooks/useLibraryData';
-import {
-  clearOfflinePlaylists,
-  clearOfflineTracks,
-  deleteOfflineTrack,
-  OfflineTrack,
-  replaceOfflinePlaylists,
-  saveOfflineTrack,
-} from './offlineLibrary';
-import {
-  Sparkles,
-  CheckCircle2,
-  Music,
-  UploadCloud,
-  Search,
-  Radio,
-  Chrome,
-  LogIn,
-  LogOut,
-  ShieldCheck,
-  User as UserIcon,
-} from 'lucide-react';
+import { useLibraryMutations } from './hooks/useLibraryMutations';
+import { clearOfflinePlaylists, clearOfflineTracks } from './offlineLibrary';
+import { LogIn, LogOut } from 'lucide-react';
 
 export default function App() {
   // Check if opened via URL params (?share=TOKEN or ?invite=TOKEN or ?reset=TOKEN)
@@ -143,7 +117,6 @@ export default function App() {
   // Main application state
   const [activeTab, setActiveTab] = useState<string>('tracks');
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
-  const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
   const library = useLibraryData({ authToken, currentUser, onSessionExpired: handleLogout });
   const { tracks, setTracks, isServerOnline, setIsServerOnline, playlists, setPlaylists, stats, setStats, offlineTracks, setOfflineTracks, fetchStats } = library;
   const playback = usePlaybackController({ tracks, offlineTracks, isServerOnline });
@@ -175,6 +148,10 @@ export default function App() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
   };
+  const mutations = useLibraryMutations({ authToken, currentUser, library, playback, showToast });
+  const { downloadProgress, handleDownloadOffline, handleRemoveOffline, handleTrackUploaded,
+    handleTrackIngested, handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,
+    handleDeletePlaylist, handleAddToPlaylist, handleRemoveTrackFromPlaylist } = mutations;
 
   useEffect(() => {
     if (isServerOnline && !currentTrack && tracks.length > 0) {
@@ -182,215 +159,6 @@ export default function App() {
       setQueue(tracks);
     }
   }, [currentTrack, isServerOnline, setCurrentTrack, setQueue, tracks]);
-
-  const handleDownloadOffline = async (track: Track) => {
-    if (!currentUser || !authToken || downloadProgress[track.id] !== undefined) return;
-    setDownloadProgress((current) => ({ ...current, [track.id]: 0 }));
-    try {
-      const estimate = await navigator.storage?.estimate?.();
-      if (estimate?.quota && estimate.quota - (estimate.usage || 0) < track.size) {
-        throw new Error('Недостаточно свободного места в хранилище браузера. Освободите место и попробуйте снова.');
-      }
-      const response = await fetch(`/api/v1/tracks/stream/${track.id}?auth_token=${encodeURIComponent(authToken)}`);
-      if (!response.ok || !response.body) throw new Error('Не удалось скачать трек. Проверьте подключение и войдите снова.');
-      const reader = response.body.getReader();
-      const chunks: Uint8Array[] = [];
-      const total = Number(response.headers.get('Content-Length')) || track.size || 0;
-      let received = 0;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        received += value.byteLength;
-        setDownloadProgress((current) => ({ ...current, [track.id]: total ? Math.min(99, Math.round(received / total * 100)) : 1 }));
-      }
-      const audio = new Blob(chunks, { type: response.headers.get('Content-Type') || 'application/octet-stream' });
-      let cover: Blob | undefined;
-      if (track.coverUrl) {
-        try {
-          const coverResponse = await fetch(track.coverUrl);
-          if (coverResponse.ok) cover = await coverResponse.blob();
-        } catch {
-          // A remote cover may disallow cross-origin reads; the track remains downloadable.
-        }
-      }
-      const saved: OfflineTrack = { userId: currentUser.id, track, audio, cover, savedAt: Date.now(), size: audio.size + (cover?.size || 0) };
-      await saveOfflineTrack(saved);
-      setOfflineTracks((current) => [...current.filter((item) => item.track.id !== track.id), saved]);
-      showToast(`«${track.title}» сохранён для офлайн-прослушивания`);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Не удалось сохранить трек офлайн.');
-    } finally {
-      setDownloadProgress((current) => {
-        const next = { ...current };
-        delete next[track.id];
-        return next;
-      });
-    }
-  };
-
-  const handleRemoveOffline = async (track: Track) => {
-    if (!currentUser) return;
-    await deleteOfflineTrack(currentUser.id, track.id);
-    setOfflineTracks((current) => current.filter((item) => item.track.id !== track.id));
-  };
-
-  // Database operations
-  const handleTrackUploaded = (newTrack: Track) => {
-    setTracks([newTrack, ...tracks]);
-    setQueue([newTrack, ...queue]);
-    setCurrentTrack(newTrack);
-    setIsPlaying(true);
-    fetchStats();
-    showToast(`Uploaded "${newTrack.title}" successfully!`);
-  };
-
-  const handleTrackIngested = (newTrack: Track) => {
-    setTracks([newTrack, ...tracks]);
-    setQueue([newTrack, ...queue]);
-    fetchStats();
-    showToast(`Ingested "${newTrack.title}" into cloud library!`);
-  };
-
-  const handleDeleteTrack = async (trackId: string) => {
-    const token = authToken || localStorage.getItem('auracloud_token');
-    try {
-      await fetch(`/api/v1/tracks/${trackId}`, {
-        method: 'DELETE',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      setTracks(tracks.filter((t) => t.id !== trackId));
-      setQueue(queue.filter((t) => t.id !== trackId));
-      if (currentTrack?.id === trackId) {
-        setCurrentTrack(null);
-        setIsPlaying(false);
-      }
-      fetchStats();
-      showToast('Track deleted from storage.');
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleToggleFavorite = async (trackId: string) => {
-    const track = tracks.find((t) => t.id === trackId);
-    if (!track) return;
-    const updatedFav = !track.favorite;
-
-    setTracks(
-      tracks.map((t) => (t.id === trackId ? { ...t, favorite: updatedFav } : t))
-    );
-    const savedTrack = offlineTracks.find((item) => item.track.id === trackId);
-    if (savedTrack) {
-      const updatedSaved = { ...savedTrack, track: { ...savedTrack.track, favorite: updatedFav } };
-      setOfflineTracks((current) => current.map((item) => item.track.id === trackId ? updatedSaved : item));
-      void saveOfflineTrack(updatedSaved).catch(console.error);
-    }
-
-    const token = authToken || localStorage.getItem('auracloud_token');
-    try {
-      await fetch(`/api/v1/tracks/${trackId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ favorite: updatedFav }),
-      });
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleCreatePlaylist = async (name: string, description: string) => {
-    const token = authToken || localStorage.getItem('auracloud_token');
-    try {
-      const res = await fetch('/api/v1/playlists', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ name, description }),
-      });
-      const data = await res.json();
-      if (data.playlist) {
-        const next = [...playlists, data.playlist];
-        setPlaylists(next);
-        if (currentUser) void replaceOfflinePlaylists(currentUser.id, next).catch(console.error);
-        showToast(`Created playlist "${name}"`);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleDeletePlaylist = async (playlistId: string) => {
-    const token = authToken || localStorage.getItem('auracloud_token');
-    try {
-      await fetch(`/api/v1/playlists/${playlistId}`, {
-        method: 'DELETE',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      const next = playlists.filter((p) => p.id !== playlistId);
-      setPlaylists(next);
-      if (currentUser) void replaceOfflinePlaylists(currentUser.id, next).catch(console.error);
-      showToast('Playlist deleted.');
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleAddToPlaylist = async (playlistId: string, trackId: string) => {
-    const pl = playlists.find((p) => p.id === playlistId);
-    if (!pl) return;
-    if (pl.trackIds.includes(trackId)) {
-      showToast('Track already exists in playlist.');
-      return;
-    }
-
-    const updatedTrackIds = [...pl.trackIds, trackId];
-    const token = authToken || localStorage.getItem('auracloud_token');
-    try {
-      await fetch(`/api/v1/playlists/${playlistId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ trackIds: updatedTrackIds }),
-      });
-      const next = playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: updatedTrackIds } : p));
-      setPlaylists(next);
-      if (currentUser) void replaceOfflinePlaylists(currentUser.id, next).catch(console.error);
-      showToast(`Added to "${pl.name}"`);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleRemoveTrackFromPlaylist = async (playlistId: string, trackId: string) => {
-    const pl = playlists.find((p) => p.id === playlistId);
-    if (!pl) return;
-    const updatedTrackIds = pl.trackIds.filter((id) => id !== trackId);
-
-    const token = authToken || localStorage.getItem('auracloud_token');
-    try {
-      await fetch(`/api/v1/playlists/${playlistId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ trackIds: updatedTrackIds }),
-      });
-      const next = playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: updatedTrackIds } : p));
-      setPlaylists(next);
-      if (currentUser) void replaceOfflinePlaylists(currentUser.id, next).catch(console.error);
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   // 1. If viewing a public share link (track or playlist) - EXEMPT FROM AUTH
   if (shareToken) {
