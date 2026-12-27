@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Play, Disc, Clock, ArrowLeft } from 'lucide-react';
 import { Track } from '../types';
 
@@ -7,6 +7,8 @@ interface AlbumsViewProps {
   onPlayTrack: (track: Track, queue?: Track[]) => void;
   currentTrack: Track | null;
   isPlaying: boolean;
+  offlineCoverUrls?: Record<string, string>;
+  isOfflineMode?: boolean;
 }
 
 interface AlbumGroup {
@@ -23,8 +25,12 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
   onPlayTrack,
   currentTrack,
   isPlaying,
+  offlineCoverUrls = {},
+  isOfflineMode = false,
 }) => {
   const [selectedAlbum, setSelectedAlbum] = useState<AlbumGroup | null>(null);
+
+  useEffect(() => setSelectedAlbum(null), [isOfflineMode]);
 
   // Group tracks by album
   const albumMap: Record<string, AlbumGroup> = {};
@@ -35,9 +41,9 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
       albumMap[albumKey] = {
         name: albumKey,
         artist: track.artist,
-        coverUrl:
-          track.coverUrl ||
-          'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
+        coverUrl: isOfflineMode
+          ? offlineCoverUrls[track.id] || '/icons/pwa-192.svg'
+          : track.coverUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
         year: track.year,
         tracks: [],
         totalDuration: 0,

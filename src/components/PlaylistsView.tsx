@@ -22,6 +22,8 @@ interface PlaylistsViewProps {
   onSharePlaylist: (playlist: Playlist) => void;
   currentTrack: Track | null;
   isPlaying: boolean;
+  isOfflineMode?: boolean;
+  offlineCoverUrls?: Record<string, string>;
 }
 
 export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
@@ -36,6 +38,8 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
   onSharePlaylist,
   currentTrack,
   isPlaying,
+  isOfflineMode = false,
+  offlineCoverUrls = {},
 }) => {
   const [isCreating, setIsCreating] = useState(false);
   const [newPlName, setNewPlName] = useState('');
@@ -48,6 +52,9 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
         .map((id) => tracks.find((t) => t.id === id))
         .filter(Boolean) as Track[])
     : [];
+  const getVisibleTrackCount = (playlist: Playlist) => isOfflineMode
+    ? playlist.trackIds.filter((id) => tracks.some((track) => track.id === id)).length
+    : playlist.trackIds.length;
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,9 +89,9 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
           <div className="w-44 h-44 rounded-lg overflow-hidden bg-[#09090b] border border-[#27272a] shadow-2xl flex-shrink-0">
             <img
               src={
-                activePlaylist.coverUrl ||
-                playlistTracks[0]?.coverUrl ||
-                'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80'
+                (isOfflineMode
+                  ? offlineCoverUrls[playlistTracks[0]?.id || ''] || '/icons/pwa-192.svg'
+                  : activePlaylist.coverUrl || playlistTracks[0]?.coverUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80')
               }
               alt={activePlaylist.name}
               className="w-full h-full object-cover"
@@ -116,14 +123,14 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
                   Play All
                 </button>
               )}
-              <button
+              {!isOfflineMode && <button
                 onClick={() => onSharePlaylist(activePlaylist)}
                 className="px-3.5 py-2 rounded-md bg-[#27272a] hover:bg-[#3f3f46] text-[#fafafa] font-semibold text-xs flex items-center gap-2 transition-colors"
               >
                 <Share2 className="w-4 h-4" />
                 Share
-              </button>
-              <button
+              </button>}
+              {!isOfflineMode && <button
                 onClick={() => {
                   if (confirm(`Delete playlist "${activePlaylist.name}"?`)) {
                     onDeletePlaylist(activePlaylist.id);
@@ -134,7 +141,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
               >
                 <Trash2 className="w-4 h-4" />
                 Delete
-              </button>
+              </button>}
             </div>
           </div>
         </div>
@@ -148,7 +155,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
                 <th className="py-3 px-4">Title</th>
                 <th className="py-3 px-4 hidden md:table-cell">Artist</th>
                 <th className="py-3 px-4 text-right w-24">Time</th>
-                <th className="py-3 px-4 text-center w-16">Remove</th>
+                {!isOfflineMode && <th className="py-3 px-4 text-center w-16">Remove</th>}
               </tr>
             </thead>
             <tbody className="text-sm text-[#a1a1aa]">
@@ -194,7 +201,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
                     <td className="py-3 px-4 text-right font-mono text-xs text-[#a1a1aa]">
                       {formatDuration(track.duration)}
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    {!isOfflineMode && <td className="py-3 px-4 text-center">
                       <button
                         onClick={() => onRemoveTrackFromPlaylist(activePlaylist.id, track.id)}
                         className="p-1.5 rounded text-[#52525b] hover:text-red-400 hover:bg-[#27272a] transition-colors"
@@ -202,7 +209,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                    </td>
+                    </td>}
                   </tr>
                 );
               })}
@@ -211,8 +218,10 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
 
           {playlistTracks.length === 0 && (
             <div className="text-center py-12 text-[#52525b]">
-              <p className="text-xs">No tracks in this playlist yet.</p>
-              <p className="text-[11px] mt-1">Add tracks using the menu button on any track row.</p>
+              <p className="text-xs">
+                {isOfflineMode ? 'В этом плейлисте нет треков, сохранённых на устройстве.' : 'No tracks in this playlist yet.'}
+              </p>
+              {!isOfflineMode && <p className="text-[11px] mt-1">Add tracks using the menu button on any track row.</p>}
             </div>
           )}
         </div>
@@ -226,16 +235,18 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-[#fafafa]">Playlists</h1>
           <p className="text-xs text-[#a1a1aa] mt-0.5">
-            Custom audio collections with shareable secret links
+            {isOfflineMode
+              ? 'Плейлисты сохранены на этом устройстве; доступны только сохранённые офлайн-треки.'
+              : 'Custom audio collections with shareable secret links'}
           </p>
         </div>
-        <button
+        {!isOfflineMode && <button
           onClick={() => setIsCreating(true)}
           className="px-4 py-2 rounded-md bg-[#f27d26] hover:bg-[#d96c1d] text-white font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
         >
           <Plus className="w-3.5 h-3.5" />
           Create Playlist
-        </button>
+        </button>}
       </div>
 
       {isCreating && (
@@ -297,8 +308,9 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
             <div className="relative aspect-square rounded-lg overflow-hidden bg-[#09090b] mb-3 border border-[#27272a]">
               <img
                 src={
-                  pl.coverUrl ||
-                  'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80'
+                  (isOfflineMode
+                    ? offlineCoverUrls[tracks.find((track) => pl.trackIds.includes(track.id))?.id || ''] || '/icons/pwa-192.svg'
+                    : pl.coverUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80')
                 }
                 alt={pl.name}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -309,10 +321,10 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
               {pl.name}
             </h3>
             <p className="text-xs text-[#a1a1aa] truncate mt-0.5">
-              {pl.description || `${pl.trackIds.length} tracks`}
+              {pl.description || `${getVisibleTrackCount(pl)} tracks`}
             </p>
             <div className="flex items-center justify-between text-[10px] text-[#52525b] mt-2 font-mono">
-              <span>{pl.trackIds.length} tracks</span>
+              <span>{getVisibleTrackCount(pl)} tracks</span>
               <span className="text-[#f27d26]">Playlist</span>
             </div>
           </div>

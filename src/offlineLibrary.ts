@@ -1,8 +1,9 @@
-import { Track } from './types';
+import { Playlist, Track } from './types';
 
 const DATABASE_NAME = 'auracloud-offline';
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const TRACK_STORE = 'tracks';
+const PLAYLIST_STORE = 'playlists';
 
 export interface OfflineTrack {
   userId: string;
@@ -13,6 +14,11 @@ export interface OfflineTrack {
   size: number;
 }
 
+export interface OfflinePlaylist {
+  userId: string;
+  playlist: Playlist;
+}
+
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
@@ -20,6 +26,10 @@ function openDatabase(): Promise<IDBDatabase> {
       const database = request.result;
       if (!database.objectStoreNames.contains(TRACK_STORE)) {
         const store = database.createObjectStore(TRACK_STORE, { keyPath: ['userId', 'track.id'] });
+        store.createIndex('byUser', 'userId');
+      }
+      if (!database.objectStoreNames.contains(PLAYLIST_STORE)) {
+        const store = database.createObjectStore(PLAYLIST_STORE, { keyPath: ['userId', 'playlist.id'] });
         store.createIndex('byUser', 'userId');
       }
     };
@@ -72,4 +82,47 @@ export async function deleteOfflineTrack(userId: string, trackId: string): Promi
 export async function clearOfflineTracks(userId: string): Promise<void> {
   const records = await listOfflineTracks(userId);
   await Promise.all(records.map((record) => deleteOfflineTrack(userId, record.track.id)));
+}
+
+export async function listOfflinePlaylists(userId: string): Promise<Playlist[]> {
+  const database = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(PLAYLIST_STORE, 'readonly').objectStore(PLAYLIST_STORE).index('byUser').getAll(userId);
+    request.onsuccess = () => {
+      resolve((request.result as OfflinePlaylist[]).map((record) => record.playlist));
+      database.close();
+    };
+    request.onerror = () => {
+      database.close();
+      reject(request.error);
+    };
+  });
+}
+
+export async function replaceOfflinePlaylists(userId: string, playlists: Playlist[]): Promise<void> {
+  const database = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(PLAYLIST_STORE, 'readwrite');
+    const store = transaction.objectStore(PLAYLIST_STORE);
+    const request = store.index('byUser').getAllKeys(userId);
+    request.onsuccess = () => {
+      request.result.forEach((key) => store.delete(key));
+      playlists.forEach((playlist) => store.put({ userId, playlist } satisfies OfflinePlaylist));
+    };
+    transaction.oncomplete = () => { database.close(); resolve(); };
+    transaction.onerror = () => { database.close(); reject(transaction.error); };
+    transaction.onabort = () => { database.close(); reject(transaction.error); };
+  });
+}
+
+export async function clearOfflinePlaylists(userId: string): Promise<void> {
+  const database = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(PLAYLIST_STORE, 'readwrite');
+    const request = transaction.objectStore(PLAYLIST_STORE).index('byUser').getAllKeys(userId);
+    request.onsuccess = () => request.result.forEach((key) => transaction.objectStore(PLAYLIST_STORE).delete(key));
+    transaction.oncomplete = () => { database.close(); resolve(); };
+    transaction.onerror = () => { database.close(); reject(transaction.error); };
+    transaction.onabort = () => { database.close(); reject(transaction.error); };
+  });
 }

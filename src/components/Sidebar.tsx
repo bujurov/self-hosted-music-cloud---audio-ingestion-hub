@@ -4,6 +4,7 @@ import {
   Disc,
   Mic2,
   ListPlus,
+  Heart,
   Chrome,
   UploadCloud,
   Share2,
@@ -48,6 +49,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'artists', label: 'Artists', icon: Mic2 },
     { id: 'albums', label: 'Albums', icon: Disc },
     { id: 'playlists', label: 'Playlists', icon: ListPlus, badge: playlists.length },
+    { id: 'favorites', label: 'Favorites', icon: Heart },
     { id: 'extension', label: 'Browser Extension', icon: Chrome, highlight: true },
     { id: 'shares', label: 'Shared Links', icon: Share2 },
     { id: 'settings', label: 'Cloud Storage', icon: HardDrive },
@@ -97,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Library
           </div>
           <nav className="space-y-1">
-            {navItems.filter((item) => !isOfflineMode || item.id === 'tracks').map((item) => {
+            {navItems.filter((item) => !isOfflineMode || ['tracks', 'albums', 'playlists', 'favorites'].includes(item.id)).map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
@@ -136,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* User Playlists quick list */}
-        {!isOfflineMode && <div>
+        <div>
           <div className="text-[10px] uppercase tracking-widest text-[#52525b] mb-2 px-2 font-semibold flex items-center justify-between">
             <span>Playlists</span>
             <span className="text-[10px] text-[#52525b] font-mono">{playlists.length}</span>
@@ -163,7 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <p className="px-2 text-xs text-[#52525b] italic">No playlists yet</p>
             )}
           </div>
-        </div>}
+        </div>
       </div>
 
       {/* Storage stats card matching design */}

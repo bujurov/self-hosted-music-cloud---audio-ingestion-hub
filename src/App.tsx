@@ -19,7 +19,16 @@ import { PasswordResetView } from './components/PasswordResetView';
 import { LoginModal } from './components/LoginModal';
 import { PrivateLoginView } from './components/PrivateLoginView';
 import { Track, Playlist, ServerStats, User } from './types';
-import { clearOfflineTracks, deleteOfflineTrack, listOfflineTracks, OfflineTrack, saveOfflineTrack } from './offlineLibrary';
+import {
+  clearOfflinePlaylists,
+  clearOfflineTracks,
+  deleteOfflineTrack,
+  listOfflinePlaylists,
+  listOfflineTracks,
+  OfflineTrack,
+  replaceOfflinePlaylists,
+  saveOfflineTrack,
+} from './offlineLibrary';
 import {
   Sparkles,
   CheckCircle2,
@@ -111,7 +120,10 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    if (currentUser) void clearOfflineTracks(currentUser.id).catch(console.error);
+    if (currentUser) {
+      void clearOfflineTracks(currentUser.id).catch(console.error);
+      void clearOfflinePlaylists(currentUser.id).catch(console.error);
+    }
     setOfflineTracks([]);
     setLocalAudioUrl(null);
     localStorage.removeItem('auracloud_token');
@@ -159,13 +171,29 @@ export default function App() {
   }, [offlineTracks]);
 
   useEffect(() => {
-    if (isServerOnline === false && currentTrack) {
-      const saved = offlineTracks.find((item) => item.track.id === currentTrack.id);
-      setLocalAudioUrl(saved ? URL.createObjectURL(saved.audio) : null);
+    if (isServerOnline === false) {
+      setQueue(offlineTracks.map((item) => item.track));
+      if (currentTrack) {
+        const saved = offlineTracks.find((item) => item.track.id === currentTrack.id);
+        if (saved) setLocalAudioUrl(URL.createObjectURL(saved.audio));
+        else {
+          setLocalAudioUrl(null);
+          setCurrentTrack(null);
+          setIsPlaying(false);
+        }
+      } else {
+        setLocalAudioUrl(null);
+      }
     } else {
       setLocalAudioUrl(null);
     }
   }, [currentTrack?.id, isServerOnline, offlineTracks]);
+
+  useEffect(() => {
+    if (isServerOnline === false && !['tracks', 'albums', 'playlists', 'favorites'].includes(activeTab)) {
+      setActiveTab('tracks');
+    }
+  }, [activeTab, isServerOnline]);
 
   // Modals and Drawers
   const [isUploadOpen, setIsUploadOpen] = useState<boolean>(false);
@@ -190,13 +218,11 @@ export default function App() {
         console.error('Could not load offline library:', error);
       });
       fetchTracks(authToken);
-      fetchPlaylists(authToken);
       fetchStats(authToken);
       const retryTimer = window.setInterval(() => fetchTracks(authToken), 30000);
       const retryOnOnline = () => fetchTracks(authToken);
       const switchToOfflineCatalog = () => {
         setIsServerOnline(false);
-        setActiveTab('tracks');
       };
       window.addEventListener('online', retryOnOnline);
       window.addEventListener('offline', switchToOfflineCatalog);
@@ -282,7 +308,6 @@ export default function App() {
       }
       if (!res.ok) {
         setIsServerOnline(false);
-        setActiveTab('tracks');
         return;
       }
       const data = await res.json();
@@ -297,7 +322,6 @@ export default function App() {
     } catch (e) {
       console.error(e);
       setIsServerOnline(false);
-      setActiveTab('tracks');
     }
   };
 
@@ -312,12 +336,36 @@ export default function App() {
         handleLogout();
         return;
       }
+      if (!res.ok) throw new Error('Could not load playlists.');
       const data = await res.json();
-      if (data.playlists) setPlaylists(data.playlists);
+      if (data.playlists) {
+        setPlaylists(data.playlists);
+        if (currentUser) void replaceOfflinePlaylists(currentUser.id, data.playlists).catch((error) => {
+          console.error('Could not cache playlists for offline use:', error);
+        });
+      }
     } catch (e) {
       console.error(e);
+      if (currentUser) {
+        try {
+          setPlaylists(await listOfflinePlaylists(currentUser.id));
+        } catch (storageError) {
+          console.error('Could not load offline playlists:', storageError);
+        }
+      }
     }
   };
+
+  useEffect(() => {
+    if (!currentUser || !authToken || isServerOnline === null) return;
+    if (isServerOnline) {
+      void fetchPlaylists(authToken);
+      return;
+    }
+    listOfflinePlaylists(currentUser.id).then(setPlaylists).catch((error) => {
+      console.error('Could not load offline playlists:', error);
+    });
+  }, [authToken, currentUser, isServerOnline]);
 
   const fetchStats = async (token?: string) => {
     const t = token || authToken || localStorage.getItem('auracloud_token');
@@ -349,8 +397,9 @@ export default function App() {
   };
 
   const handleTogglePlayPause = () => {
-    if (!currentTrack && tracks.length > 0) {
-      handlePlayTrack(tracks[0]);
+    const playableTracks = isServerOnline === false ? offlineTracks.map((item) => item.track) : tracks;
+    if (!currentTrack && playableTracks.length > 0) {
+      handlePlayTrack(playableTracks[0], playableTracks);
       return;
     }
     setIsPlaying(!isPlaying);
@@ -446,6 +495,12 @@ export default function App() {
     setTracks(
       tracks.map((t) => (t.id === trackId ? { ...t, favorite: updatedFav } : t))
     );
+    const savedTrack = offlineTracks.find((item) => item.track.id === trackId);
+    if (savedTrack) {
+      const updatedSaved = { ...savedTrack, track: { ...savedTrack.track, favorite: updatedFav } };
+      setOfflineTracks((current) => current.map((item) => item.track.id === trackId ? updatedSaved : item));
+      void saveOfflineTrack(updatedSaved).catch(console.error);
+    }
 
     const token = authToken || localStorage.getItem('auracloud_token');
     try {
@@ -475,7 +530,9 @@ export default function App() {
       });
       const data = await res.json();
       if (data.playlist) {
-        setPlaylists([...playlists, data.playlist]);
+        const next = [...playlists, data.playlist];
+        setPlaylists(next);
+        if (currentUser) void replaceOfflinePlaylists(currentUser.id, next).catch(console.error);
         showToast(`Created playlist "${name}"`);
       }
     } catch (e) {
@@ -490,7 +547,9 @@ export default function App() {
         method: 'DELETE',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      setPlaylists(playlists.filter((p) => p.id !== playlistId));
+      const next = playlists.filter((p) => p.id !== playlistId);
+      setPlaylists(next);
+      if (currentUser) void replaceOfflinePlaylists(currentUser.id, next).catch(console.error);
       showToast('Playlist deleted.');
     } catch (e) {
       console.error(e);
@@ -516,9 +575,9 @@ export default function App() {
         },
         body: JSON.stringify({ trackIds: updatedTrackIds }),
       });
-      setPlaylists(
-        playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: updatedTrackIds } : p))
-      );
+      const next = playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: updatedTrackIds } : p));
+      setPlaylists(next);
+      if (currentUser) void replaceOfflinePlaylists(currentUser.id, next).catch(console.error);
       showToast(`Added to "${pl.name}"`);
     } catch (e) {
       console.error(e);
@@ -540,9 +599,9 @@ export default function App() {
         },
         body: JSON.stringify({ trackIds: updatedTrackIds }),
       });
-      setPlaylists(
-        playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: updatedTrackIds } : p))
-      );
+      const next = playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: updatedTrackIds } : p));
+      setPlaylists(next);
+      if (currentUser) void replaceOfflinePlaylists(currentUser.id, next).catch(console.error);
     } catch (e) {
       console.error(e);
     }
@@ -618,6 +677,7 @@ export default function App() {
   const visibleTracks = isServerOnline === false
     ? offlineTracks.map((saved) => saved.track)
     : tracks;
+  const favoriteTracks = visibleTracks.filter((track) => track.favorite);
 
   return (
     <div className="flex h-screen bg-[#09090b] text-[#fafafa] font-sans overflow-hidden select-none">
@@ -654,6 +714,7 @@ export default function App() {
               {activeTab === 'albums' && 'Library / Albums'}
               {activeTab === 'artists' && 'Library / Artists'}
               {activeTab === 'playlists' && 'Library / Playlists'}
+              {activeTab === 'favorites' && 'Library / Favorites'}
               {activeTab === 'extension' && 'Ingestion / Browser Extension'}
               {activeTab === 'shares' && 'Ingestion / Shared Links'}
               {activeTab === 'settings' && 'System / Cloud Storage'}
@@ -664,7 +725,7 @@ export default function App() {
           <div className="flex items-center gap-4">
             {isServerOnline === false && (
               <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-300">
-                Нет связи · офлайн-треки
+                offline
               </span>
             )}
             {isServerOnline !== false && <button
@@ -756,10 +817,12 @@ export default function App() {
 
           {activeTab === 'albums' && (
             <AlbumsView
-              tracks={tracks}
+              tracks={visibleTracks}
               onPlayTrack={handlePlayTrack}
               currentTrack={currentTrack}
               isPlaying={isPlaying}
+              offlineCoverUrls={offlineCoverUrls}
+              isOfflineMode={isServerOnline === false}
             />
           )}
 
@@ -775,7 +838,7 @@ export default function App() {
           {activeTab === 'playlists' && (
             <PlaylistsView
               playlists={playlists}
-              tracks={tracks}
+              tracks={visibleTracks}
               selectedPlaylistId={selectedPlaylistId}
               onSelectPlaylist={setSelectedPlaylistId}
               onCreatePlaylist={handleCreatePlaylist}
@@ -785,6 +848,32 @@ export default function App() {
               onSharePlaylist={(pl) => setShareModalTarget({ type: 'playlist', item: pl })}
               currentTrack={currentTrack}
               isPlaying={isPlaying}
+              isOfflineMode={isServerOnline === false}
+              offlineCoverUrls={offlineCoverUrls}
+            />
+          )}
+
+          {activeTab === 'favorites' && (
+            <TrackListTable
+              title="Favorites"
+              tracks={favoriteTracks}
+              currentTrack={currentTrack}
+              isPlaying={isPlaying}
+              onPlayTrack={(track) => handlePlayTrack(track, favoriteTracks)}
+              onTogglePlayPause={handleTogglePlayPause}
+              onShareTrack={(track) => setShareModalTarget({ type: 'track', item: track })}
+              onEditTrack={(track) => setEditingTrack(track)}
+              onDeleteTrack={handleDeleteTrack}
+              playlists={playlists}
+              onAddToPlaylist={handleAddToPlaylist}
+              onToggleFavorite={handleToggleFavorite}
+              currentUser={currentUser}
+              offlineTrackIds={new Set(offlineTracks.map((item) => item.track.id))}
+              downloadProgress={downloadProgress}
+              onDownloadOffline={handleDownloadOffline}
+              onRemoveOffline={handleRemoveOffline}
+              isOfflineMode={isServerOnline === false}
+              offlineCoverUrls={offlineCoverUrls}
             />
           )}
 

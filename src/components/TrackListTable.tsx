@@ -35,6 +35,7 @@ interface TrackListTableProps {
   onRemoveOffline?: (track: Track) => void;
   isOfflineMode?: boolean;
   offlineCoverUrls?: Record<string, string>;
+  title?: string;
 }
 
 export const TrackListTable: React.FC<TrackListTableProps> = ({
@@ -56,6 +57,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
   onRemoveOffline,
   isOfflineMode = false,
   offlineCoverUrls = {},
+  title = 'Private Collection',
 }: TrackListTableProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFormat, setSelectedFormat] = useState<string>('all');
@@ -128,7 +130,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
       {/* Title & Format metrics header matching design */}
       <div className="flex items-baseline justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#fafafa]">Private Collection</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-[#fafafa]">{title}</h1>
           <p className="text-xs text-[#a1a1aa] mt-0.5">
             {isOfflineMode
               ? `Сохранённые на этом устройстве треки · ${tracks.length} доступно офлайн`
