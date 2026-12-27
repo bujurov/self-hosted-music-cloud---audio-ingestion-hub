@@ -1,5 +1,5 @@
-const CACHE_NAME = 'auracloud-shell-v4';
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/pwa-192.svg', '/icons/pwa-512.svg'];
+const CACHE_NAME = 'auracloud-shell-v5';
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/AuraCloud.svg', '/icons/AuraCloud-logo.json', '/AuraCloud.json', '/AuraCloud-idle.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

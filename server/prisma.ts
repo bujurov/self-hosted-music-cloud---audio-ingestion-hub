@@ -30,7 +30,7 @@ export async function bootstrapDatabase() {
     admin = await prisma.user.create({
       data: {
         username: adminUsername,
-        displayName: 'Главный Администратор',
+        displayName: 'Administrator',
         passwordHash,
         role: 'admin',
         isActive: true,
@@ -148,7 +148,7 @@ export async function bootstrapDatabase() {
     }> = [
       {
         id: 'track_seed_1',
-        title: 'Кибернетический Закат',
+        title: 'Cybernetic Sunset',
         artist: 'AuraCloud Synthesizer',
         album: 'Neon Horizons 2026',
         year: 2026,
@@ -161,7 +161,7 @@ export async function bootstrapDatabase() {
       },
       {
         id: 'track_seed_2',
-        title: 'Утренняя Роса (Morning Dew)',
+        title: 'Morning Dew',
         artist: 'Aura Lo-Fi Sessions',
         album: 'Coffee & Code Vol. 1',
         year: 2025,
@@ -174,7 +174,7 @@ export async function bootstrapDatabase() {
       },
       {
         id: 'track_seed_3',
-        title: 'Глубокий Космос (Deep Space Drift)',
+        title: 'Deep Space Drift',
         artist: 'Stellar Pulse',
         album: 'Orbit Chronicles',
         year: 2026,
@@ -221,8 +221,8 @@ export async function bootstrapDatabase() {
     const pl = await prisma.playlist.create({
       data: {
         id: 'pl_favorites',
-        name: 'Избранное AuraCloud',
-        description: 'Коллекция стартовых треков облака',
+        name: 'AuraCloud Favorites',
+        description: 'A starter collection of tracks',
         coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
         createdById: admin.id,
       },

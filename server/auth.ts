@@ -38,12 +38,12 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : (req.query.auth_token as string);
 
   if (!token) {
-    return res.status(401).json({ error: 'Требуется авторизация (Token missing)' });
+    return res.status(401).json({ error: 'Authentication required (token missing).' });
   }
 
   const decoded = verifyToken(token);
   if (!decoded) {
-    return res.status(401).json({ error: 'Недействительный или истекший токен сессии' });
+    return res.status(401).json({ error: 'Invalid or expired session token.' });
   }
 
   const user = await prisma.user.findUnique({
@@ -59,11 +59,11 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   });
 
   if (!user) {
-    return res.status(401).json({ error: 'Пользователь не найден' });
+    return res.status(401).json({ error: 'User not found.' });
   }
 
   if (!user.isActive) {
-    return res.status(403).json({ error: 'Учетная запись заблокирована администратором' });
+    return res.status(403).json({ error: 'This account was blocked by an administrator.' });
   }
 
   req.user = user as AuthenticatedUser;
@@ -99,11 +99,11 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
 
 export function adminMiddleware(req: Request, res: Response, next: NextFunction) {
   if (!req.user) {
-    return res.status(401).json({ error: 'Требуется авторизация' });
+    return res.status(401).json({ error: 'Authentication required.' });
   }
 
   if (req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Доступ разрешен только администраторам системы' });
+    return res.status(403).json({ error: 'Administrator access required.' });
   }
 
   next();
