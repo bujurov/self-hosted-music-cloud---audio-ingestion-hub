@@ -21,6 +21,7 @@ interface PlaylistsViewProps {
   onRemoveTrackFromPlaylist: (playlistId: string, trackId: string) => void;
   onPlayTrack: (track: Track, queue?: Track[]) => void;
   onSharePlaylist: (playlist: Playlist) => void;
+  onUpdatePlaylistCover: (playlistId: string, file: File) => void;
   currentTrack: Track | null;
   isPlaying: boolean;
   isOfflineMode?: boolean;
@@ -37,6 +38,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
   onRemoveTrackFromPlaylist,
   onPlayTrack,
   onSharePlaylist,
+  onUpdatePlaylistCover,
   currentTrack,
   isPlaying,
   isOfflineMode = false,
@@ -78,7 +80,8 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
     return <PlaylistDetail playlist={activePlaylist} tracks={playlistTracks} currentTrack={currentTrack}
       isPlaying={isPlaying} isOfflineMode={isOfflineMode} offlineCoverUrls={offlineCoverUrls}
       onSelectPlaylist={onSelectPlaylist} onPlayTrack={onPlayTrack} onSharePlaylist={onSharePlaylist}
-      onDeletePlaylist={onDeletePlaylist} onRemoveTrackFromPlaylist={onRemoveTrackFromPlaylist} />;
+      onDeletePlaylist={onDeletePlaylist} onRemoveTrackFromPlaylist={onRemoveTrackFromPlaylist}
+      onUpdatePlaylistCover={onUpdatePlaylistCover} />;
   }
   return (
     <div className="space-y-6">
@@ -160,7 +163,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
               <img
                 src={
                   (isOfflineMode
-                    ? offlineCoverUrls[tracks.find((track) => pl.trackIds.includes(track.id))?.id || ''] || '/icons/AuraCloud.svg'
+                    ? pl.coverUrl || offlineCoverUrls[tracks.find((track) => pl.trackIds.includes(track.id))?.id || ''] || '/icons/AuraCloud.svg'
                     : pl.coverUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80')
                 }
                 alt={pl.name}

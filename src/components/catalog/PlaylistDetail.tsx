@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, Play, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Clock, ImagePlus, Play, Share2, Trash2 } from 'lucide-react';
 import { Playlist, Track } from '../../types';
 import { useState } from 'react';
 import { Confirm } from '../common/Confirm';
@@ -7,9 +7,11 @@ interface PlaylistDetailProps {
   offlineCoverUrls: Record<string, string>; onSelectPlaylist: (id: string | null) => void;
   onPlayTrack: (track: Track, queue?: Track[]) => void; onSharePlaylist: (playlist: Playlist) => void;
   onDeletePlaylist: (id: string) => void; onRemoveTrackFromPlaylist: (playlistId: string, trackId: string) => void;
+  onUpdatePlaylistCover: (playlistId: string, file: File) => void;
 }
-export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTracks, currentTrack, isPlaying, isOfflineMode, offlineCoverUrls, onSelectPlaylist, onPlayTrack, onSharePlaylist, onDeletePlaylist, onRemoveTrackFromPlaylist }: PlaylistDetailProps) {
+export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTracks, currentTrack, isPlaying, isOfflineMode, offlineCoverUrls, onSelectPlaylist, onPlayTrack, onSharePlaylist, onDeletePlaylist, onRemoveTrackFromPlaylist, onUpdatePlaylistCover }: PlaylistDetailProps) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [coverError, setCoverError] = useState('');
   const totalDuration = playlistTracks.reduce((total, track) => total + (track.duration || 0), 0);
   const formatDuration = (seconds: number) => [Math.floor(seconds / 60), Math.floor(seconds % 60)].map((part) => String(part).padStart(2, '0')).join(':');
       return (
@@ -36,6 +38,29 @@ export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTrack
               referrerPolicy="no-referrer"
             />
           </div>
+          {!isOfflineMode && <div className="flex flex-col items-center gap-2">
+            <label className="px-3 py-2 rounded-md bg-[#27272a] hover:bg-[#3f3f46] text-[#fafafa] font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer">
+              <ImagePlus className="w-4 h-4" />
+              Set cover
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (!file) return;
+                  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                    setCoverError('Choose a JPEG, PNG, or WebP image.');
+                    return;
+                  }
+                  setCoverError('');
+                  onUpdatePlaylistCover(activePlaylist.id, file);
+                }}
+              />
+            </label>
+            {coverError && <span role="status" className="text-[10px] text-red-400">{coverError}</span>}
+          </div>}
           <div className="space-y-2 text-center sm:text-left flex-1">
             <span className="text-[10px] uppercase tracking-widest font-bold text-[#f27d26]">
               Playlist

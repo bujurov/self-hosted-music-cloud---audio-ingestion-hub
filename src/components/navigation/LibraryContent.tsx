@@ -37,6 +37,7 @@ interface LibraryContentProps {
   onDeletePlaylist: (playlistId: string) => void;
   onRemoveTrackFromPlaylist: (playlistId: string, trackId: string) => void;
   onSharePlaylist: (playlist: Playlist) => void;
+  onUpdatePlaylistCover: (playlistId: string, file: File) => void;
   onTrackIngested: (track: Track) => void;
   showToast: (message: string) => void;
 }
@@ -46,7 +47,7 @@ export function LibraryContent(props: LibraryContentProps) {
     authToken, selectedPlaylistId, offlineTrackIds, downloadProgress, isOfflineMode, offlineCoverUrls,
     onPlayTrack, onTogglePlayPause, onShareTrack, onEditTrack, onDeleteTrack, onAddToPlaylist,
     onToggleFavorite, onDownloadOffline, onRemoveOffline, onSelectPlaylist, onCreatePlaylist,
-    onDeletePlaylist, onRemoveTrackFromPlaylist, onSharePlaylist, onTrackIngested, showToast } = props;
+    onDeletePlaylist, onRemoveTrackFromPlaylist, onSharePlaylist, onUpdatePlaylistCover, onTrackIngested, showToast } = props;
 
   const trackTableProps = {
     currentTrack, isPlaying, onTogglePlayPause, onShareTrack, onEditTrack, onDeleteTrack,
@@ -62,6 +63,7 @@ export function LibraryContent(props: LibraryContentProps) {
       {activeTab === 'playlists' && <PlaylistsView playlists={playlists} tracks={tracks} selectedPlaylistId={selectedPlaylistId}
         onSelectPlaylist={onSelectPlaylist} onCreatePlaylist={onCreatePlaylist} onDeletePlaylist={onDeletePlaylist}
         onRemoveTrackFromPlaylist={onRemoveTrackFromPlaylist} onPlayTrack={onPlayTrack} onSharePlaylist={onSharePlaylist}
+        onUpdatePlaylistCover={onUpdatePlaylistCover}
         currentTrack={currentTrack} isPlaying={isPlaying} isOfflineMode={isOfflineMode} offlineCoverUrls={offlineCoverUrls} />}
       {activeTab === 'favorites' && <TrackListTable {...trackTableProps} title="Favorites" tracks={favoriteTracks} onPlayTrack={(track) => onPlayTrack(track, favoriteTracks)} />}
       {activeTab === 'extension' && <ExtensionHub onTrackIngested={onTrackIngested} />}

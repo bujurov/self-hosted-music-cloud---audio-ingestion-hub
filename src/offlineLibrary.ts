@@ -17,6 +17,7 @@ export interface OfflineTrack {
 export interface OfflinePlaylist {
   userId: string;
   playlist: Playlist;
+  cover?: Blob;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -89,7 +90,10 @@ export async function listOfflinePlaylists(userId: string): Promise<Playlist[]> 
   return new Promise((resolve, reject) => {
     const request = database.transaction(PLAYLIST_STORE, 'readonly').objectStore(PLAYLIST_STORE).index('byUser').getAll(userId);
     request.onsuccess = () => {
-      resolve((request.result as OfflinePlaylist[]).map((record) => record.playlist));
+      resolve((request.result as OfflinePlaylist[]).map((record) => ({
+        ...record.playlist,
+        coverUrl: record.cover ? URL.createObjectURL(record.cover) : record.playlist.coverUrl,
+      })));
       database.close();
     };
     request.onerror = () => {
@@ -100,6 +104,16 @@ export async function listOfflinePlaylists(userId: string): Promise<Playlist[]> 
 }
 
 export async function replaceOfflinePlaylists(userId: string, playlists: Playlist[]): Promise<void> {
+  const records = await Promise.all(playlists.map(async (playlist): Promise<OfflinePlaylist> => {
+    let cover: Blob | undefined;
+    if (playlist.coverUrl && !playlist.coverUrl.startsWith('blob:') && !playlist.coverUrl.startsWith('data:')) {
+      try {
+        const response = await fetch(playlist.coverUrl);
+        if (response.ok) cover = await response.blob();
+      } catch { /* Keep playlist metadata available when a cover cannot be fetched. */ }
+    }
+    return { userId, playlist, cover };
+  }));
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(PLAYLIST_STORE, 'readwrite');
@@ -107,7 +121,7 @@ export async function replaceOfflinePlaylists(userId: string, playlists: Playlis
     const request = store.index('byUser').getAllKeys(userId);
     request.onsuccess = () => {
       request.result.forEach((key) => store.delete(key));
-      playlists.forEach((playlist) => store.put({ userId, playlist } satisfies OfflinePlaylist));
+      records.forEach((record) => store.put(record));
     };
     transaction.oncomplete = () => { database.close(); resolve(); };
     transaction.onerror = () => { database.close(); reject(transaction.error); };

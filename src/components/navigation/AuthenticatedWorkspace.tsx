@@ -39,7 +39,7 @@ export function AuthenticatedWorkspace({ library, playback, mutations, auth, ui,
     handlePrev, handleTrackEnd, handleCycleRepeat } = playback;
   const { downloadProgress, handleDownloadOffline, handleRemoveOffline, handleTrackUploaded,
     handleTrackIngested, handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,
-    handleDeletePlaylist, handleAddToPlaylist, handleRemoveTrackFromPlaylist } = mutations;
+    handleDeletePlaylist, handleAddToPlaylist, handleRemoveTrackFromPlaylist, handleUpdatePlaylistCover } = mutations;
   const { activeTab, setActiveTab, selectedPlaylistId, setSelectedPlaylistId, isUploadOpen,
     setUploadOpen, isQueueOpen, setQueueOpen, shareModalTarget, setShareModalTarget,
     editingTrack, setEditingTrack } = ui;
@@ -70,6 +70,7 @@ export function AuthenticatedWorkspace({ library, playback, mutations, auth, ui,
           onRemoveOffline={handleRemoveOffline} onSelectPlaylist={setSelectedPlaylistId}
           onCreatePlaylist={handleCreatePlaylist} onDeletePlaylist={handleDeletePlaylist}
           onRemoveTrackFromPlaylist={handleRemoveTrackFromPlaylist}
+          onUpdatePlaylistCover={handleUpdatePlaylistCover}
           onSharePlaylist={(playlist) => setShareModalTarget({ type: 'playlist', item: playlist })}
           onTrackIngested={handleTrackIngested} showToast={toast.show} />
       </main>

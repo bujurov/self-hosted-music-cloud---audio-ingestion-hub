@@ -168,7 +168,30 @@ export function useLibraryMutations({ authToken, currentUser, library, playback,
     await updatePlaylistTracks(playlistId, playlist.trackIds.filter((id) => id !== trackId));
   };
 
+  const handleUpdatePlaylistCover = async (playlistId: string, file: File) => {
+    const token = authToken || localStorage.getItem('auracloud_token');
+    const formData = new FormData();
+    formData.append('cover', file);
+    try {
+      const response = await fetch(`/api/v1/playlists/${playlistId}/cover`, {
+        method: 'PUT',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: formData,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not update playlist cover.');
+      const next = playlists.map((playlist) => playlist.id === playlistId
+        ? { ...playlist, coverUrl: data.coverUrl }
+        : playlist);
+      setPlaylists(next);
+      savePlaylistsOffline(next);
+      showToast('Playlist cover updated.');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not update playlist cover.');
+    }
+  };
+
   return { downloadProgress, handleDownloadOffline, handleRemoveOffline, handleTrackUploaded,
     handleTrackIngested, handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,
-    handleDeletePlaylist, handleAddToPlaylist, handleRemoveTrackFromPlaylist };
+    handleDeletePlaylist, handleAddToPlaylist, handleRemoveTrackFromPlaylist, handleUpdatePlaylistCover };
 }
