@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React from 'react';
+import { useUploadController } from '../../hooks/useUploadController';
 import {
   UploadCloud,
   X,
@@ -19,155 +20,10 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   onClose,
   onTrackUploaded,
 }) => {
-  const [dragActive, setDragActive] = useState(false);
-  const [audioFile, setAudioFile] = useState<File | null>(null);
-  const [coverFile, setCoverFile] = useState<File | null>(null);
-  const [coverPreview, setCoverPreview] = useState<string | null>(null);
-
-  // Form metadata
-  const [title, setTitle] = useState('');
-  const [artist, setArtist] = useState('');
-  const [album, setAlbum] = useState('');
-  const [genre, setGenre] = useState('');
-  const [year, setYear] = useState<number>(new Date().getFullYear());
-  const [duration, setDuration] = useState<number>(180);
-  const [bitrate, setBitrate] = useState<number>(320);
-
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const audioInputRef = useRef<HTMLInputElement | null>(null);
-  const coverInputRef = useRef<HTMLInputElement | null>(null);
-
-  if (!isOpen) return null;
-
-  const handleDrag = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === 'dragenter' || e.type === 'dragover') {
-      setDragActive(true);
-    } else if (e.type === 'dragleave') {
-      setDragActive(false);
-    }
-  };
-
-  const processAudioFile = (file: File) => {
-    setAudioFile(file);
-    setErrorMsg(null);
-
-    const nameWithoutExt = file.name.replace(/\.[^/.]+$/, '');
-    if (nameWithoutExt.includes(' - ')) {
-      const parts = nameWithoutExt.split(' - ');
-      setArtist(parts[0].trim());
-      setTitle(parts.slice(1).join(' - ').trim());
-    } else {
-      setTitle(nameWithoutExt);
-      setArtist('Private Audio');
-    }
-    setAlbum('Master Library');
-
-    try {
-      const audioUrl = URL.createObjectURL(file);
-      const audio = new Audio();
-      audio.src = audioUrl;
-      audio.onloadedmetadata = () => {
-        if (audio.duration && !isNaN(audio.duration)) {
-          setDuration(Math.round(audio.duration));
-        }
-        URL.revokeObjectURL(audioUrl);
-      };
-    } catch {
-      setDuration(180);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      const validExts = ['.mp3', '.flac', '.m4a', '.ogg', '.wav'];
-      const isAudio = validExts.some((ext) => file.name.toLowerCase().endsWith(ext));
-      if (isAudio) {
-        processAudioFile(file);
-      } else {
-        setErrorMsg('Please upload a valid audio file (.mp3, .flac, .m4a, .ogg, .wav)');
-      }
-    }
-  };
-
-  const handleCoverSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setCoverFile(file);
-      const url = URL.createObjectURL(file);
-      setCoverPreview(url);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!audioFile) {
-      setErrorMsg('Please select an audio file to upload');
-      return;
-    }
-
-    setIsUploading(true);
-    setUploadProgress(20);
-    setErrorMsg(null);
-
-    try {
-      const formData = new FormData();
-      formData.append('audio', audioFile);
-      if (coverFile) {
-        formData.append('cover', coverFile);
-      }
-      formData.append('title', title || audioFile.name);
-      formData.append('artist', artist || 'Unknown Artist');
-      formData.append('album', album || 'Single');
-      formData.append('genre', genre || 'Music');
-      formData.append('year', String(year));
-      formData.append('duration', String(duration));
-      formData.append('bitrate', String(bitrate));
-
-      setUploadProgress(50);
-
-      const token = localStorage.getItem('auracloud_token');
-      const headers: Record<string, string> = {};
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
-      const res = await fetch('/api/v1/tracks/upload', {
-        method: 'POST',
-        headers,
-        body: formData,
-      });
-
-      setUploadProgress(90);
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Upload failed');
-      }
-
-      const data = await res.json();
-      setUploadProgress(100);
-
-      if (data.track) {
-        onTrackUploaded(data.track);
-        onClose();
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to upload audio');
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
+  const { dragActive, audioFile, coverFile, coverPreview, title, artist, album, genre, year, duration,
+    bitrate, isUploading, uploadProgress, errorMsg, audioInputRef, coverInputRef, setTitle, setArtist,
+    setAlbum, setGenre, setYear, setDuration, setBitrate, setAudioFile, processAudioFile, handleDrag, handleDrop,
+    handleCoverSelect, handleSubmit } = useUploadController({ onClose, onTrackUploaded });
   return (
     <div
       id="upload-modal-backdrop"
