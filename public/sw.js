@@ -1,4 +1,4 @@
-const CACHE_NAME = 'auracloud-shell-v3';
+const CACHE_NAME = 'auracloud-shell-v4';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/pwa-192.svg', '/icons/pwa-512.svg'];
 
 self.addEventListener('install', (event) => {
@@ -48,13 +48,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    try {
+      const response = await fetch(request);
       if (response.ok && response.type === 'basic') {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, response.clone());
       }
       return response;
-    }))
-  );
+    } catch {
+      return cached || Response.error();
+    }
+  })());
 });
