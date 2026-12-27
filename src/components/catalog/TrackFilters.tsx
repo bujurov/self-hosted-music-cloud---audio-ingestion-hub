@@ -15,7 +15,7 @@ interface TrackFiltersProps {
 }
 
 const FORMATS = ['all', 'mp3', 'wav', 'flac', 'm4a'];
-const SOURCES = ['all', 'extension_yandex', 'extension_vk', 'extension_spotify', 'manual_upload'];
+const SOURCES = ['all', 'extension_yandex', 'extension_vk', 'extension_spotify', 'extension_youtube_music', 'manual_upload'];
 
 export function TrackFilters({ searchQuery, selectedFormat, selectedSource, onlyMine, currentUser,
   onSearchChange, onFormatChange, onSourceChange, onOnlyMineChange }: TrackFiltersProps) {
@@ -42,7 +42,7 @@ export function TrackFilters({ searchQuery, selectedFormat, selectedSource, only
       {filtersOpen && <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/[0.06] px-2 pb-1 pt-3">
         <FilterGroup label="Format" values={FORMATS} selected={selectedFormat} onChange={onFormatChange} />
         <FilterGroup label="Source" values={SOURCES} selected={selectedSource} onChange={onSourceChange}
-          labelFor={(source) => source === 'all' ? 'All' : source.replace('extension_', '').replace('manual_', '')} />
+          labelFor={(source) => source === 'all' ? 'All' : source.replace('extension_', '').replace('manual_', '').replace(/_/g, ' ')} />
         {currentUser && (
           <button onClick={() => onOnlyMineChange(!onlyMine)} aria-pressed={onlyMine}
             className={`ml-auto flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition ${onlyMine ? 'bg-[#f27d26]/10 text-[#ffad70]' : 'text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-200'}`}>

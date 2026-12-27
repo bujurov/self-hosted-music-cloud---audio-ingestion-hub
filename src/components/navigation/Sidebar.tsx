@@ -25,6 +25,8 @@ interface SidebarProps {
   stats: ServerStats | null;
   currentUser?: User | null;
   isOfflineMode?: boolean;
+  isMobileNavOpen: boolean;
+  onCloseMobileNav: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -36,6 +38,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   stats,
   currentUser,
   isOfflineMode = false,
+  isMobileNavOpen,
+  onCloseMobileNav,
 }) => {
   const formatBytes = (bytes: number) => {
     if (!bytes) return '0 MB';
@@ -59,9 +63,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside
+    <>
+      {isMobileNavOpen && <button id="mobile-nav-backdrop" type="button" aria-label="Close navigation menu" onClick={onCloseMobileNav} />}
+      <aside
       id="app-sidebar"
-      className="w-64 bg-[#09090b] border-r border-[#1e1e2e] flex flex-col h-[calc(100vh-6rem)] self-start select-none flex-shrink-0"
+      className={`w-64 bg-[#09090b] border-r border-[#1e1e2e] flex flex-col h-[calc(100vh-6rem)] self-start select-none flex-shrink-0${isMobileNavOpen ? ' mobile-nav-open' : ''}`}
     >
       {/* Brand Header */}
       <div className="px-6 py-6 flex items-center justify-between border-b border-[#1e1e2e]">
@@ -109,7 +115,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   key={item.id}
                   id={`nav-btn-${item.id}`}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => { setActiveTab(item.id); onCloseMobileNav(); }}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                     isActive
                       ? 'bg-[#1e1e2e] text-white'
@@ -154,6 +160,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => {
                   setActiveTab('playlists');
                   onSelectPlaylist(pl.id);
+                  onCloseMobileNav();
                 }}
                 className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-md text-xs text-[#a1a1aa] hover:text-white hover:bg-[#18181b] transition-colors text-left truncate"
               >
@@ -171,5 +178,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
     </aside>
+    </>
   );
 };

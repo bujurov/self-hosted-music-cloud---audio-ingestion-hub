@@ -1515,7 +1515,7 @@ async function startServer() {
         trackDuration = 180;
       }
 
-      const validSource = ['extension_yandex', 'extension_vk', 'extension_spotify'].includes(source)
+      const validSource = ['extension_yandex', 'extension_vk', 'extension_spotify', 'extension_youtube_music'].includes(source)
         ? source
         : 'extension_yandex';
 

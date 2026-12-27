@@ -5,37 +5,68 @@ import JSZip from 'jszip';
 export function generateExtensionFiles(serverUrl: string = '', defaultApiKey: string = '') {
   const iconsDir = join(process.cwd(), process.env.NODE_ENV === 'production' ? 'dist' : 'public', 'icons');
   const icon = { 128: 'AuraCloud-128.png' };
+  const hostPermissions = [
+    '*://*.music.yandex.ru/*',
+    '*://*.music.yandex.net/*',
+    '*://*.api.music.yandex.net/*',
+    '*://*.api.music.yandex.ru/*',
+    '*://*.yandex.ru/*',
+    '*://*.yandex.net/*',
+    '*://oauth.yandex.ru/*',
+    '*://passport.yandex.ru/*',
+    '*://*.mds.yandex.net/*',
+    '*://*.storage.yandex.net/*',
+    '*://*.storage.mds.yandex.net/*',
+    '*://*.vk.com/*',
+    '*://*.vk.ru/*',
+    '*://*.userapi.com/*',
+    '*://*.vk-cdn.net/*',
+    '*://*.vkuseraudio.net/*',
+    '*://*.vkuseraudio.com/*',
+    '*://*.spotify.com/*',
+    '*://*.scdn.co/*',
+    '*://*.spotifydown.com/*',
+    '*://*.spotidownloader.com/*',
+    '*://*.fabdl.com/*',
+    '*://music.youtube.com/*',
+    '*://*.youtube.com/*',
+    '*://*.googlevideo.com/*',
+    '*://*.ytimg.com/*',
+    '*://soundcloud.com/*',
+    '*://*.soundcloud.com/*',
+    '*://*.soundcloud.cloud/*',
+    '*://*.sndcdn.com/*',
+  ];
+  if (serverUrl) {
+    try {
+      const parsedServerUrl = new URL(serverUrl);
+      const serverOriginPattern = `${parsedServerUrl.protocol}//${parsedServerUrl.hostname}/*`;
+      if (!hostPermissions.includes(serverOriginPattern)) {
+        hostPermissions.push(serverOriginPattern);
+      }
+    } catch (err) {
+      // Ignore malformed server URLs; the default site permissions still apply.
+    }
+  }
   const manifest = {
     icons: icon,
-    web_accessible_resources: [{ resources: ['AuraCloud.svg'], matches: ['<all_urls>'] }],
+    web_accessible_resources: [{
+      resources: ['AuraCloud.svg'],
+      matches: ['<all_urls>'],
+    }],
     manifest_version: 3,
     name: 'AuraCloud Music Ingestion Hub',
     version: '1.4.0',
-    description: 'Direct lossless & 320kbps MP3 audio capture from Yandex Music, VK, and web streams directly into your self-hosted AuraCloud library.',
+    description: 'Direct lossless & 320kbps MP3 audio capture from Yandex Music, VK, Spotify Web, and YouTube Music directly into your self-hosted AuraCloud library.',
     permissions: [
       'activeTab',
       'storage',
       'scripting',
       'cookies',
       'tabs',
+      'declarativeNetRequestWithHostAccess',
     ],
-    host_permissions: [
-      '*://*.music.yandex.ru/*',
-      '*://*.music.yandex.net/*',
-      '*://*.api.music.yandex.net/*',
-      '*://*.api.music.yandex.ru/*',
-      '*://*.yandex.ru/*',
-      '*://*.yandex.net/*',
-      '*://oauth.yandex.ru/*',
-      '*://passport.yandex.ru/*',
-      '*://*.mds.yandex.net/*',
-      '*://*.storage.yandex.net/*',
-      '*://*.storage.mds.yandex.net/*',
-      '*://*.vk.com/*',
-      '*://*.vk.ru/*',
-      '*://*.spotify.com/*',
-      '*://*/*',
-    ],
+    host_permissions: hostPermissions,
     action: {
       default_icon: icon,
       default_popup: 'popup.html',
@@ -52,7 +83,7 @@ export function generateExtensionFiles(serverUrl: string = '', defaultApiKey: st
           '*://*.vk.com/*',
           '*://*.vk.ru/*',
           '*://*.spotify.com/*',
-          '*://*/*',
+          '*://music.youtube.com/*',
         ],
         js: ['bridge.js'],
         world: 'MAIN',
@@ -65,7 +96,7 @@ export function generateExtensionFiles(serverUrl: string = '', defaultApiKey: st
           '*://*.vk.com/*',
           '*://*.vk.ru/*',
           '*://*.spotify.com/*',
-          '*://*/*',
+          '*://music.youtube.com/*',
         ],
         js: ['content.js'],
         css: ['content.css'],
@@ -76,20 +107,25 @@ export function generateExtensionFiles(serverUrl: string = '', defaultApiKey: st
 
   const bridgeJs = `// AuraCloud Page World Bridge (Runs in MAIN world with direct access to window.externalAPI & window.ap)
 (function() {
+  var hostname = window.location.hostname;
+  var canInspectAudioElement = hostname.includes('yandex.') || hostname.includes('vk.');
+
   // Hook HTMLAudioElement.prototype.play to capture direct streams
   try {
-    var origPlay = HTMLAudioElement.prototype.play;
-    HTMLAudioElement.prototype.play = function() {
-      var s = this.currentSrc || this.src;
-      if (s && s.startsWith('http')) {
-        window.__auracloud_last_audio_src = s;
-        if (this.duration && !isNaN(this.duration)) {
-          window.__auracloud_last_audio_duration = Math.round(this.duration);
+    if (canInspectAudioElement) {
+      var origPlay = HTMLAudioElement.prototype.play;
+      HTMLAudioElement.prototype.play = function() {
+        var s = this.currentSrc || this.src;
+        if (s && s.startsWith('http')) {
+          window.__auracloud_last_audio_src = s;
+          if (this.duration && !isNaN(this.duration)) {
+            window.__auracloud_last_audio_duration = Math.round(this.duration);
+          }
         }
-      }
-      setTimeout(syncVkTrack, 80);
-      return origPlay.apply(this, arguments);
-    };
+        setTimeout(syncVkTrack, 80);
+        return origPlay.apply(this, arguments);
+      };
+    }
   } catch (e) {}
 
   function syncYandexTrack() {
@@ -495,7 +531,7 @@ async function downloadYandexTrack(trackId) {
           }
         }
       } catch (err) {
-        console.warn('[AuraCloud Engine] Download-info query failed:', url, err);
+        console.warn('[AuraCloud Engine] Download-info query failed.');
       }
     }
     return null;
@@ -698,6 +734,34 @@ function estimateAudioDuration(bytes, formatHint) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const fmt = String(formatHint || '').toLowerCase();
 
+  // --- MP4 / M4A ---
+  if (fmt === 'm4a' || (u8.length > 12 && u8[4] === 0x66 && u8[5] === 0x74 && u8[6] === 0x79 && u8[7] === 0x70)) {
+    const scanLimit = Math.min(u8.length, 2 * 1024 * 1024);
+    for (let i = 0; i + 32 <= scanLimit; i++) {
+      if (u8[i] === 0x6d && u8[i+1] === 0x76 && u8[i+2] === 0x68 && u8[i+3] === 0x64) {
+        const p = i + 4;
+        const version = u8[p];
+        let timescale = 0;
+        let duration = 0;
+        if (version === 1) {
+          timescale = ((u8[p+20] << 24) >>> 0) + (u8[p+21] << 16) + (u8[p+22] << 8) + u8[p+23];
+          const high = ((u8[p+24] << 24) >>> 0) + (u8[p+25] << 16) + (u8[p+26] << 8) + u8[p+27];
+          const low = ((u8[p+28] << 24) >>> 0) + (u8[p+29] << 16) + (u8[p+30] << 8) + u8[p+31];
+          duration = high * 4294967296 + low;
+        } else {
+          timescale = ((u8[p+12] << 24) >>> 0) + (u8[p+13] << 16) + (u8[p+14] << 8) + u8[p+15];
+          duration = ((u8[p+16] << 24) >>> 0) + (u8[p+17] << 16) + (u8[p+18] << 8) + u8[p+19];
+        }
+        if (timescale > 0 && duration > 0) {
+          const sec = duration / timescale;
+          if (sec > 0.1 && sec < 24 * 3600) return sec;
+        }
+      }
+    }
+    // M4A/MP4 containers must not fall through to MP3/ADTS heuristics.
+    return null;
+  }
+
   // --- ADTS AAC ---
   if (fmt === 'aac' || (u8[0] === 0xff && (u8[1] & 0xf0) === 0xf0 && (u8[1] & 0x06) === 0x00)) {
     const SAMPLE_RATES = [96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350];
@@ -899,7 +963,7 @@ function buildSearchQueries(title, artist) {
 
 // Download direct stream from <audio> tags or web links (supports both MP3 & HLS .m3u8)
 async function downloadDirectStream(streamUrl) {
-  console.log('[AuraCloud Engine] Fetching direct audio stream from:', streamUrl);
+  console.log('[AuraCloud Engine] Fetching direct audio stream.');
 
   // Handle HLS (.m3u8) playlists by downloading and merging audio segments
   if (streamUrl.includes('.m3u8')) {
@@ -931,11 +995,21 @@ async function downloadDirectStream(streamUrl) {
 
     const lines = m3uText.split(String.fromCharCode(10));
     const segUrls = [];
+    const segDurations = [];
+    let mapUrl = '';
+    let pendingDuration = 0;
     const parentParsed = new URL(streamUrl);
 
     for (let l of lines) {
       l = l.replace(String.fromCharCode(13), '').trim();
-      if (l && !l.startsWith('#')) {
+      if (!l) continue;
+      if (l.startsWith('#EXT-X-MAP')) {
+        const mapMatch = l.match(/URI="([^"]+)"/) || l.match(/URI='([^']+)'/);
+        if (mapMatch) mapUrl = mapMatch[1];
+      } else if (l.startsWith('#EXTINF:')) {
+        const durVal = parseFloat(l.slice(8));
+        pendingDuration = durVal > 0 && isFinite(durVal) ? durVal : 0;
+      } else if (!l.startsWith('#')) {
         let sUrl = new URL(l, streamUrl).href;
         const sParsed = new URL(sUrl);
         if (!sParsed.search && parentParsed.search) {
@@ -943,6 +1017,8 @@ async function downloadDirectStream(streamUrl) {
           sUrl = sParsed.href;
         }
         segUrls.push(sUrl);
+        segDurations.push(pendingDuration);
+        pendingDuration = 0;
       }
     }
 
@@ -969,6 +1045,20 @@ async function downloadDirectStream(streamUrl) {
       return null;
     }
 
+    let initBuffer = null;
+    if (mapUrl) {
+      let mapResolved = new URL(mapUrl, streamUrl).href;
+      const mapParsed = new URL(mapResolved);
+      if (!mapParsed.search && parentParsed.search) {
+        mapParsed.search = parentParsed.search;
+        mapResolved = mapParsed.href;
+      }
+      initBuffer = await fetchSegmentWithRetry(mapResolved);
+      if (!initBuffer) {
+        throw new Error('Could not download the HLS initialization segment.');
+      }
+    }
+
     // Download segments concurrently while strictly preserving order
     const segBuffers = new Array(segUrls.length);
     const concurrency = 4;
@@ -982,7 +1072,7 @@ async function downloadDirectStream(streamUrl) {
         if (buf) {
           segBuffers[idx] = buf;
         } else {
-          console.warn('[AuraCloud Engine] HLS segment dropped after 3 attempts:', sUrl);
+          console.warn('[AuraCloud Engine] An HLS segment failed after 3 attempts.');
         }
       }
     }
@@ -993,30 +1083,42 @@ async function downloadDirectStream(streamUrl) {
     }
     await Promise.all(workers);
 
-    const validBuffers = segBuffers.filter(Boolean);
-    if (validBuffers.length < Math.max(1, Math.floor(segUrls.length * 0.85))) {
-      throw new Error('Could not download HLS audio segments (' + validBuffers.length + ' of ' + segUrls.length + ').');
+    const failedSegments = segBuffers.filter(buf => !buf).length;
+    if (failedSegments > 0) {
+      throw new Error('Could not download all HLS audio segments (' + failedSegments + ' of ' + segUrls.length + ' failed).');
     }
 
-    const totalBytes = validBuffers.reduce((sum, b) => sum + b.byteLength, 0);
+    const totalDuration = segBuffers.reduce((sum, buf, idx) => sum + (buf && segDurations[idx] ? segDurations[idx] : 0), 0);
+    const parts = initBuffer ? [initBuffer].concat(segBuffers) : segBuffers;
+    const totalBytes = parts.reduce((sum, b) => sum + b.byteLength, 0);
     if (totalBytes < 50000) throw new Error('HLS segments contain no valid audio data.');
 
     const combined = new Uint8Array(totalBytes);
     let offset = 0;
-    for (const b of validBuffers) {
+    for (const b of parts) {
       combined.set(new Uint8Array(b), offset);
       offset += b.byteLength;
     }
 
     // Detect format from header bytes
     let detectedFormat = detectAudioFormat(combined);
+    if (initBuffer && detectedFormat === 'mp3') {
+      const head = new Uint8Array(combined.buffer, 0, Math.min(12, combined.byteLength));
+      for (let hi = 0; hi + 4 <= head.length; hi++) {
+        if (head[hi] === 0x66 && head[hi+1] === 0x74 && head[hi+2] === 0x79 && head[hi+3] === 0x70) {
+          detectedFormat = 'm4a';
+          break;
+        }
+      }
+    }
 
     return {
       audioBase64: bufferToBase64(combined.buffer),
       format: detectedFormat,
-      bitrate: 320,
+      bitrate: detectedFormat === 'm4a' ? 160 : 320,
       size: combined.byteLength,
-      isFullTrack: validBuffers.length > 5 && totalBytes > 800000
+      isFullTrack: segUrls.length > 5 && totalBytes > 800000,
+      _duration: totalDuration > 0 ? totalDuration : undefined
     };
   }
 
@@ -1321,36 +1423,33 @@ async function downloadSpotifyTrack(payload) {
 
   // 1. Dedicated Spotify Downloader API by Spotify ID (Full 320 kbps MP3)
   if (spotifyTrackId) {
-    console.log('[Spotify Engine] Querying dedicated Spotify API for track ID:', spotifyTrackId);
-    try {
-      const spRes = await fetch('https://api.spotifydown.com/download/' + spotifyTrackId, {
-        headers: {
-          'Origin': 'https://spotifydown.com',
-          'Referer': 'https://spotifydown.com/',
-          'Accept': 'application/json'
-        }
-      });
-      if (spRes.ok) {
+    const spotifyApiCandidates = [
+      { name: 'SpotifyDown', url: 'https://api.spotifydown.com/download/' + spotifyTrackId, origin: 'https://spotifydown.com' },
+      { name: 'SpotiDownloader', url: 'https://api.spotidownloader.com/download/' + spotifyTrackId, origin: 'https://spotidownloader.com' },
+    ];
+    for (const api of spotifyApiCandidates) {
+      console.log('[Spotify Engine] Querying', api.name, 'API for track ID:', spotifyTrackId);
+      try {
+        const spRes = await fetch(api.url, {
+          headers: {
+            'Origin': api.origin,
+            'Referer': api.origin + '/',
+            'Accept': 'application/json'
+          }
+        });
+        if (!spRes.ok) continue;
         const spData = await spRes.json();
-        if (spData.success && spData.link) {
-          console.log('[Spotify Engine] Downloading full audio from SpotifyDown link...');
-          const dlRes = await fetch(spData.link);
-          if (dlRes.ok) {
-            const buf = await dlRes.arrayBuffer();
-            if (buf.byteLength > 1000000) {
-              return {
-                audioBase64: bufferToBase64(buf),
-                format: 'mp3',
-                bitrate: 320,
-                size: buf.byteLength,
-                isFullTrack: true
-              };
-            }
+        const downloadUrl = spData && spData.success !== false ? (spData.link || spData.download_url || spData.url) : null;
+        if (downloadUrl) {
+          console.log('[Spotify Engine] Downloading full audio from', api.name, 'link...');
+          const audioData = await downloadDirectStream(downloadUrl);
+          if (audioData && isFullTrackAudio(audioData, payload.duration)) {
+            return audioData;
           }
         }
+      } catch (spErr) {
+        console.warn('[Spotify Engine]', api.name, 'API error:', spErr.message);
       }
-    } catch (spErr) {
-      console.warn('[Spotify Engine] SpotifyDown API error:', spErr.message);
     }
 
     try {
@@ -1393,7 +1492,20 @@ async function downloadSpotifyTrack(payload) {
     }
   }
 
-  // 3. Fallback: Check if direct stream was supplied AND is definitely NOT a 30s preview
+  // 3. Fallback: search YouTube for a full audio stream of this track
+  for (const q of queries) {
+    console.log('[Spotify Engine] Searching YouTube fallback for:', q);
+    try {
+      const ytAudio = await downloadYouTubeTrackByQuery(q);
+      if (ytAudio && isFullTrackAudio(ytAudio, payload.duration)) {
+        return ytAudio;
+      }
+    } catch (ytErr) {
+      console.warn('[Spotify Engine] YouTube fallback failed:', ytErr.message);
+    }
+  }
+
+  // 4. Fallback: Check if direct stream was supplied AND is definitely NOT a 30s preview
   const is30sPreview = !payload.audioStreamUrl ||
     payload.audioStreamUrl.includes('p.scdn.co') ||
     payload.audioStreamUrl.includes('mp3-preview') ||
@@ -1410,6 +1522,271 @@ async function downloadSpotifyTrack(payload) {
   throw new Error('Could not get the full version of “' + (payload.title || 'Spotify track') + '”. The 30-second preview was skipped. Check that the track is available.');
 }
 
+// Dedicated YouTube Music Full-Track Downloader (InnerTube ANDROID_VR client)
+const YOUTUBE_CLIENT_UA = 'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12; en_US; Quest 3 Build/SQ3A.220605.009.A1) gzip';
+const YOUTUBE_CLIENT_CONTEXT = {
+  client: {
+    clientName: 'ANDROID_VR',
+    clientVersion: '1.60.19',
+    androidSdkVersion: 32,
+    deviceMake: 'Oculus',
+    deviceModel: 'Quest 3',
+    hl: 'en',
+    gl: 'US',
+  },
+};
+
+let youtubeRequestRulesPromise = null;
+function ensureYouTubeRequestRules() {
+  if (youtubeRequestRulesPromise) return youtubeRequestRulesPromise;
+  youtubeRequestRulesPromise = (async () => {
+    try {
+      if (!chrome.declarativeNetRequest || typeof chrome.declarativeNetRequest.updateSessionRules !== 'function') return;
+      const tabIdNone = chrome.tabs && typeof chrome.tabs.TAB_ID_NONE === 'number' ? chrome.tabs.TAB_ID_NONE : -1;
+      await chrome.declarativeNetRequest.updateSessionRules({
+        removeRuleIds: [1001],
+        addRules: [{
+          id: 1001,
+          priority: 1,
+          action: {
+            type: 'modifyHeaders',
+            requestHeaders: [
+              { header: 'origin', operation: 'set', value: 'https://www.youtube.com' },
+              { header: 'referer', operation: 'set', value: 'https://www.youtube.com/' },
+              { header: 'user-agent', operation: 'set', value: YOUTUBE_CLIENT_UA },
+            ],
+          },
+          condition: {
+            urlFilter: '||youtube.com/youtubei/v1/',
+            requestMethods: ['post'],
+            tabIds: [tabIdNone],
+          },
+        }],
+      });
+    } catch (err) {
+      youtubeRequestRulesPromise = null;
+      console.warn('[YouTube Engine] Could not configure request headers:', err && err.message ? err.message : err);
+    }
+  })();
+  return youtubeRequestRulesPromise;
+}
+
+function extractYouTubeVideoId(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  try {
+    const parsed = new URL(rawUrl);
+    const v = parsed.searchParams.get('v');
+    if (v && /^[a-zA-Z0-9_-]{6,}$/.test(v)) return v;
+    const pathMatch = parsed.pathname.match(new RegExp('/watch/([a-zA-Z0-9_-]{6,})'));
+    if (pathMatch) return pathMatch[1];
+    if (parsed.hostname.includes('youtu.be')) {
+      const shortId = parsed.pathname.replace(new RegExp('^/'), '').split('/')[0];
+      if (/^[a-zA-Z0-9_-]{6,}$/.test(shortId)) return shortId;
+    }
+  } catch (e) {}
+  const textMatch = String(rawUrl).match(new RegExp('(?:[?&]v=|youtu[.]be/|/shorts/|/embed/)([a-zA-Z0-9_-]{6,})'));
+  return textMatch ? textMatch[1] : '';
+}
+
+async function searchYouTubeVideoIds(query) {
+  const cleanQuery = String(query || '').replace(/[()[\\\]{}]/g, ' ').replace(/\\s+/g, ' ').trim();
+  if (!cleanQuery) return [];
+  await ensureYouTubeRequestRules();
+  try {
+    const res = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': YOUTUBE_CLIENT_UA,
+      },
+      body: JSON.stringify({
+        context: YOUTUBE_CLIENT_CONTEXT,
+        query: cleanQuery,
+      }),
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const foundIds = [];
+    const seen = {};
+    const rendererKeys = ['videoRenderer', 'compactVideoRenderer', 'videoWithContextRenderer'];
+    function walk(node) {
+      if (!node || typeof node !== 'object' || foundIds.length >= 4) return;
+      for (let k = 0; k < rendererKeys.length; k++) {
+        const renderer = node[rendererKeys[k]];
+        if (renderer && typeof renderer.videoId === 'string' && renderer.videoId && !seen[renderer.videoId]) {
+          seen[renderer.videoId] = true;
+          foundIds.push(renderer.videoId);
+          if (foundIds.length >= 4) return;
+        }
+      }
+      for (const key in node) {
+        walk(node[key]);
+        if (foundIds.length >= 4) return;
+      }
+    }
+    walk(data);
+    return foundIds;
+  } catch (err) {
+    console.warn('[YouTube Engine] Search failed:', err.message);
+    return [];
+  }
+}
+
+async function downloadYouTubeAudioByVideoId(videoId) {
+  if (!videoId) return null;
+  console.log('[YouTube Engine] Requesting audio formats for video:', videoId);
+  await ensureYouTubeRequestRules();
+  const playerRes = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'User-Agent': YOUTUBE_CLIENT_UA,
+    },
+    body: JSON.stringify({
+      context: YOUTUBE_CLIENT_CONTEXT,
+      videoId: videoId,
+      contentCheckOk: true,
+      racyCheckOk: true,
+    }),
+  });
+  if (!playerRes.ok) {
+    throw new Error('YouTube player request failed: HTTP ' + playerRes.status);
+  }
+  const playerData = await playerRes.json();
+  const playability = playerData && playerData.playabilityStatus ? playerData.playabilityStatus.status : '';
+  if (playability && playability !== 'OK') {
+    const reason = (playerData.playabilityStatus && playerData.playabilityStatus.reason) || playability;
+    throw new Error('YouTube could not play this track: ' + reason);
+  }
+
+  const adaptiveFormats = (playerData && playerData.streamingData && playerData.streamingData.adaptiveFormats) || [];
+  const audioFormats = adaptiveFormats.filter((format) =>
+    format && format.url && typeof format.mimeType === 'string' && format.mimeType.indexOf('audio/') === 0
+  );
+  const mp4Audio = audioFormats
+    .filter((format) => format.mimeType.indexOf('audio/mp4') === 0)
+    .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+  const chosen = mp4Audio[0];
+  if (!chosen) {
+    throw new Error('YouTube returned no compatible audio format (M4A/AAC).');
+  }
+
+  console.log('[YouTube Engine] Downloading audio stream (itag ' + chosen.itag + ', ' + Math.round((chosen.bitrate || 0) / 1000) + ' kbps)...');
+  let audioBuffer = null;
+  let lastDownloadError = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const audioRes = await fetch(chosen.url, {
+        headers: {
+          'Range': 'bytes=0-',
+        },
+      });
+      if (!audioRes.ok) {
+        throw new Error('Could not download audio from the YouTube CDN: HTTP ' + audioRes.status);
+      }
+      const buf = await audioRes.arrayBuffer();
+      if (buf.byteLength < 50000) {
+        throw new Error('YouTube returned an incomplete audio stream (' + buf.byteLength + ' bytes).');
+      }
+      audioBuffer = buf;
+      break;
+    } catch (err) {
+      lastDownloadError = err;
+      if (attempt < 3) {
+        await new Promise(r => setTimeout(r, 500 * attempt));
+      }
+    }
+  }
+  if (!audioBuffer) {
+    throw lastDownloadError || new Error('Could not download audio from the YouTube CDN.');
+  }
+
+  const cleaned = normalizeAudioBytes(new Uint8Array(audioBuffer));
+  return {
+    audioBase64: bufferToBase64(cleaned.buffer.slice(cleaned.byteOffset, cleaned.byteOffset + cleaned.byteLength)),
+    format: 'm4a',
+    bitrate: chosen.bitrate ? Math.max(64, Math.round(chosen.bitrate / 1000)) : 128,
+    size: cleaned.byteLength,
+    isFullTrack: true,
+  };
+}
+
+async function downloadYouTubeTrackByQuery(query) {
+  const videoIds = await searchYouTubeVideoIds(query);
+  for (const videoId of videoIds) {
+    try {
+      const audio = await downloadYouTubeAudioByVideoId(videoId);
+      if (audio && audio.audioBase64) return audio;
+    } catch (err) {
+      console.warn('[YouTube Engine] Download failed for', videoId + ':', err.message);
+    }
+  }
+  return null;
+}
+
+async function downloadYoutubeMusicTrack(payload) {
+  console.log('[YouTube Engine] Processing YouTube Music ingestion:', {
+    title: payload.title,
+    artist: payload.artist,
+    videoId: payload.youtubeMusicVideoId,
+    duration: payload.duration,
+  });
+
+  let lastError = null;
+  const videoId = payload.youtubeMusicVideoId ||
+    extractYouTubeVideoId(payload.sourceUrl || '') ||
+    extractYouTubeVideoId(payload.audioStreamUrl || '');
+
+  if (videoId) {
+    try {
+      return await downloadYouTubeAudioByVideoId(videoId);
+    } catch (err) {
+      lastError = err;
+      console.warn('[YouTube Engine] Direct video download failed:', err.message);
+    }
+  }
+
+  const queries = buildSearchQueries(payload.title, payload.artist);
+  for (const q of queries) {
+    console.log('[YouTube Engine] Searching YouTube for full track:', q);
+    try {
+      const ytAudio = await downloadYouTubeTrackByQuery(q);
+      if (ytAudio && isFullTrackAudio(ytAudio, payload.duration)) {
+        return ytAudio;
+      }
+    } catch (err) {
+      lastError = err;
+      console.warn('[YouTube Engine] Search fallback failed:', err.message);
+    }
+  }
+
+  // Final fallback: SoundCloud open streams
+  for (const q of queries) {
+    try {
+      console.log('[YouTube Engine] Fallback SoundCloud search for:', q);
+      const scMatch = await searchSoundCloudAudio(q);
+      if (scMatch && scMatch.url) {
+        const scAudio = await downloadDirectStream(scMatch.url);
+        if (scAudio && isFullTrackAudio(scAudio, payload.duration || scMatch.duration)) {
+          if (scMatch.duration && (!payload.duration || payload.duration <= 30)) {
+            payload.duration = scMatch.duration;
+          }
+          if (scMatch.coverUrl && !payload.coverUrl) {
+            payload.coverUrl = scMatch.coverUrl;
+          }
+          return scAudio;
+        }
+      }
+    } catch (scErr) {
+      console.warn('[YouTube Engine] SoundCloud fallback failed:', scErr.message);
+    }
+  }
+
+  throw new Error(lastError ? lastError.message : 'Could not download audio for “' + (payload.title || 'YouTube Music track') + '”. Start the track in YouTube Music and try again.');
+}
+
 // Main Ingestion Worker
 async function handleIngest(payload) {
   let audioData = null;
@@ -1420,6 +1797,7 @@ async function handleIngest(payload) {
     artist: payload.artist,
     yandexTrackId: payload.yandexTrackId,
     spotifyTrackId: payload.spotifyTrackId,
+    youtubeMusicVideoId: payload.youtubeMusicVideoId,
     source: payload.source,
     hasStreamUrl: Boolean(payload.audioStreamUrl),
     hasBase64: Boolean(payload.audioBase64),
@@ -1442,7 +1820,16 @@ async function handleIngest(payload) {
       lastError = err.message;
     }
   }
-  // 3. Spotify Track Ingestion Engine (Independent Module, NEVER touches Yandex Music)
+  // 3. YouTube Music Track Ingestion Engine
+  else if (payload.source === 'extension_youtube_music' || payload.youtubeMusicVideoId || (payload.sourceUrl && payload.sourceUrl.includes('music.youtube.com'))) {
+    try {
+      audioData = await downloadYoutubeMusicTrack(payload);
+    } catch (err) {
+      console.error('[AuraCloud Engine] YouTube Music download failed:', err);
+      if (!lastError) lastError = err.message;
+    }
+  }
+  // 4. Spotify Track Ingestion Engine (Independent Module, NEVER touches Yandex Music)
   else if (payload.source === 'extension_spotify' || payload.spotifyTrackId || (payload.sourceUrl && payload.sourceUrl.includes('spotify.com'))) {
     try {
       audioData = await downloadSpotifyTrack(payload);
@@ -1451,7 +1838,7 @@ async function handleIngest(payload) {
       if (!lastError) lastError = err.message;
     }
   }
-  // 4. VKontakte Track Ingestion Engine (Independent Module, NEVER touches Yandex Music)
+  // 5. VKontakte Track Ingestion Engine (Independent Module, NEVER touches Yandex Music)
   else if (payload.source === 'extension_vk' || (payload.sourceUrl && (payload.sourceUrl.includes('vk.com') || payload.sourceUrl.includes('vk.ru')))) {
     try {
       audioData = await downloadVkTrack(payload);
@@ -1460,7 +1847,7 @@ async function handleIngest(payload) {
       if (!lastError) lastError = err.message;
     }
   }
-  // 5. Fallback generic direct stream (NEVER accept 30-second previews or Spotify stubs!)
+  // 6. Fallback generic direct stream (NEVER accept 30-second previews or Spotify stubs!)
   if (!audioData && payload.audioStreamUrl && payload.audioStreamUrl.startsWith('http')) {
     const isKnownPreview = (
       payload.audioStreamUrl.includes('p.scdn.co') ||
@@ -1487,6 +1874,8 @@ async function handleIngest(payload) {
     if (!errorDetails) {
       if (payload.source === 'extension_spotify' || payload.spotifyTrackId || (payload.sourceUrl && payload.sourceUrl.includes('spotify.com'))) {
         errorDetails = 'Could not find the full version of “' + (payload.title || 'Spotify track') + '”. Start the track in Spotify or choose it from an album.';
+      } else if (payload.source === 'extension_youtube_music' || payload.youtubeMusicVideoId || (payload.sourceUrl && payload.sourceUrl.includes('music.youtube.com'))) {
+        errorDetails = 'Could not download audio for “' + (payload.title || 'YouTube Music track') + '”. Start the track in YouTube Music and try again.';
       } else if (payload.source === 'extension_vk' || (payload.sourceUrl && (payload.sourceUrl.includes('vk.com') || payload.sourceUrl.includes('vk.ru')))) {
         errorDetails = 'Could not get audio for “' + (payload.title || 'VK track') + '”. Start playing the track on VK.';
       } else if (!payload.yandexTrackId && !payload.audioStreamUrl) {
@@ -1526,8 +1915,8 @@ async function handleIngest(payload) {
 
   const finalPayload = {
     title: payload.title,
-    artist: payload.artist || (payload.source === 'extension_spotify' ? 'Spotify Artist' : 'External Web Stream'),
-    album: payload.album || (payload.source === 'extension_spotify' ? 'Spotify Web Capture' : 'Web Stream Capture'),
+    artist: payload.artist || (payload.source === 'extension_spotify' ? 'Spotify Artist' : (payload.source === 'extension_youtube_music' ? 'YouTube Music Artist' : 'External Web Stream')),
+    album: payload.album || (payload.source === 'extension_spotify' ? 'Spotify Web Capture' : (payload.source === 'extension_youtube_music' ? 'YouTube Music Capture' : 'Web Stream Capture')),
     coverUrl: payload.coverUrl,
     duration: finalDuration,
     source: payload.source || (payload.spotifyTrackId ? 'extension_spotify' : 'extension_yandex'),
@@ -1643,7 +2032,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       source: 'web',
       sourceUrl: window.location.href,
       audioStreamUrl: '',
-      yandexTrackId: ''
+      yandexTrackId: '',
+      youtubeMusicVideoId: ''
     };
 
     // 1. Force sync and read from MAIN world bridge (data-auracloud-yandex-track & data-auracloud-vk-track)
@@ -1881,7 +2271,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           if (!track.album) track.album = sData.album;
           if (!track.coverUrl) track.coverUrl = sData.coverUrl;
           if (!track.duration) track.duration = sData.duration;
-          if (!track.audioStreamUrl) track.audioStreamUrl = sData.audioStreamUrl;
         }
       }
 
@@ -1901,7 +2290,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               track.album = stData.album;
               track.coverUrl = stData.coverUrl;
               track.duration = stData.duration;
-              track.audioStreamUrl = stData.audioStreamUrl;
             }
           }
         }
@@ -1924,7 +2312,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               if (!track.album) track.album = albData.album;
               if (!track.coverUrl) track.coverUrl = albData.coverUrl;
               if (!track.duration) track.duration = albData.duration;
-              if (!track.audioStreamUrl) track.audioStreamUrl = albData.audioStreamUrl;
               if (!track.spotifyTrackId) track.spotifyTrackId = albData.id;
             }
           }
@@ -1950,8 +2337,72 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
     }
 
-    // 6. Check active HTML5 audio tags for duration & source URL (skip Spotify where HTML5 audio is only 30s preview)
-    if (!host.includes('spotify.com')) {
+    // 6. YouTube Music metadata parser. It never reads the media element URL.
+    else if (host === 'music.youtube.com') {
+      track.source = 'extension_youtube_music';
+      try {
+        var ytPageUrl = new URL(window.location.href);
+        track.youtubeMusicVideoId = ytPageUrl.searchParams.get('v') || '';
+        if (!track.youtubeMusicVideoId) {
+          var ytPathMatch = ytPageUrl.pathname.match(new RegExp('/watch/([a-zA-Z0-9_-]+)'));
+          if (ytPathMatch) track.youtubeMusicVideoId = ytPathMatch[1];
+        }
+      } catch(e) {}
+      if (!track.youtubeMusicVideoId) {
+        var ytCanonical = document.querySelector('link[rel="canonical"], meta[property="og:url"]');
+        if (ytCanonical) {
+          var ytCanonicalUrl = ytCanonical.getAttribute('href') || ytCanonical.getAttribute('content') || '';
+          var ytCanonicalMatch = ytCanonicalUrl.match(new RegExp('[?&]v=([a-zA-Z0-9_-]+)'));
+          if (ytCanonicalMatch) track.youtubeMusicVideoId = ytCanonicalMatch[1];
+        }
+      }
+      if (!track.youtubeMusicVideoId) {
+        var ytVideoEl = document.querySelector('ytmusic-player-bar[video-id], ytmusic-player[video-id]');
+        if (ytVideoEl) track.youtubeMusicVideoId = ytVideoEl.getAttribute('video-id') || '';
+      }
+
+      var ytPlayerBar = document.querySelector('ytmusic-player-bar');
+      var ytTitle = ytPlayerBar && ytPlayerBar.querySelector('.title');
+      if (ytTitle && ytTitle.textContent) track.title = ytTitle.textContent.trim();
+
+      var ytByline = ytPlayerBar && ytPlayerBar.querySelector('.byline');
+      if (ytByline) {
+        var ytCredits = Array.from(ytByline.querySelectorAll('a'))
+          .map(function(link) { return (link.textContent || '').trim(); })
+          .filter(Boolean);
+        if (ytCredits.length > 0) track.artist = ytCredits[0];
+        if (ytCredits.length > 1) track.album = ytCredits[ytCredits.length - 1];
+      }
+
+      var ytCover = ytPlayerBar && ytPlayerBar.querySelector('img.image, img');
+      if (ytCover) track.coverUrl = ytCover.currentSrc || ytCover.getAttribute('src') || '';
+
+      var ytTimeInfo = ytPlayerBar && ytPlayerBar.querySelector('.time-info');
+      var ytTimeText = ytTimeInfo && ytTimeInfo.textContent ? ytTimeInfo.textContent : '';
+      var ytTotalTime = ytTimeText.split('/').pop().trim();
+      var ytTimeMatch = ytTotalTime.match(/^(?:(\\d+):)?(\\d{1,2}):(\\d{2})$/);
+      if (ytTimeMatch) {
+        track.duration = Number(ytTimeMatch[1] || 0) * 3600 + Number(ytTimeMatch[2]) * 60 + Number(ytTimeMatch[3]);
+      }
+
+      if ((!track.title || !track.artist) && navigator.mediaSession && navigator.mediaSession.metadata) {
+        var ytMeta = navigator.mediaSession.metadata;
+        if (!track.title) track.title = ytMeta.title || '';
+        if (!track.artist) track.artist = ytMeta.artist || '';
+        if (!track.album) track.album = ytMeta.album || '';
+        if (!track.coverUrl && ytMeta.artwork && ytMeta.artwork.length > 0) {
+          track.coverUrl = ytMeta.artwork[ytMeta.artwork.length - 1].src;
+        }
+      }
+
+      if (!track.title) {
+        var ytMetaTitle = document.querySelector('meta[property="og:title"]');
+        if (ytMetaTitle) track.title = ytMetaTitle.getAttribute('content') || '';
+      }
+    }
+
+    // 7. Inspect direct audio elements only on Yandex and VK pages.
+    if (host.includes('yandex.') || host.includes('vk.')) {
       var audioTags = document.querySelectorAll('audio');
       for (var k = 0; k < audioTags.length; k++) {
         var a = audioTags[k];
@@ -2147,7 +2598,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     var duration = (entityData && entityData.duration) ? entityData.duration : 0;
-    var audioStreamUrl = (entityData && entityData.audioStreamUrl) ? entityData.audioStreamUrl : '';
 
     btn.classList.remove('success', 'error');
     btn.classList.add('loading');
@@ -2170,7 +2620,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         duration: duration || 180,
         source: 'extension_spotify',
         sourceUrl: window.location.href,
-        audioStreamUrl: audioStreamUrl,
         spotifyTrackId: trackId,
       }
     }, function(res) {
@@ -2199,7 +2648,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         console.error('[AuraCloud Ingester Error]', errMsg);
         if (pill && label) {
           pill.classList.add('error');
-          label.textContent = '❌ Error';
+          label.textContent = '❌ ' + errMsg;
           setTimeout(function() {
             pill.classList.remove('error');
             label.textContent = 'Save to AuraCloud';
@@ -2365,9 +2814,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       setTimeout(function() {
         var track = detectCurrentTrack();
-        if (!track.title && !track.yandexTrackId && !track.spotifyTrackId) {
+        if (!track.title && !track.yandexTrackId && !track.spotifyTrackId && !track.youtubeMusicVideoId) {
           if (host.includes('spotify.com')) {
             showCaptureNotice(pill, 'Select a track or start playback in Spotify.');
+          } else if (host === 'music.youtube.com') {
+            showCaptureNotice(pill, 'Select a track or start playback in YouTube Music.');
           } else if (host.includes('vk.com') || host.includes('vk.ru')) {
             showCaptureNotice(pill, 'Start playing a track on VK.');
           } else {
@@ -2384,6 +2835,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           label.textContent = '⬇️ Downloading MP3 (320 kbps)...';
         } else if (track.source === 'extension_spotify' || track.spotifyTrackId) {
           label.textContent = '⬇️ Downloading from Spotify...';
+        } else if (track.source === 'extension_youtube_music' || track.youtubeMusicVideoId) {
+          label.textContent = '⬇️ Downloading from YouTube Music...';
         } else if (track.source === 'extension_vk') {
           label.textContent = '⬇️ Downloading from VK Music...';
         } else {
@@ -2395,16 +2848,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         chrome.runtime.sendMessage({
           type: 'INGEST_TRACK',
           payload: {
-            title: track.title || 'Track #' + (track.spotifyTrackId || track.yandexTrackId || 'Unknown'),
-            artist: track.artist || (track.source === 'extension_spotify' ? 'Spotify Artist' : (track.source === 'extension_vk' ? 'VK Artist' : 'Yandex Music Artist')),
-            album: track.album || (track.source === 'extension_spotify' ? 'Spotify Web Capture' : (track.source === 'extension_vk' ? 'VK Music Capture' : 'Yandex Web Capture')),
+            title: track.title || 'Track #' + (track.spotifyTrackId || track.youtubeMusicVideoId || track.yandexTrackId || 'Unknown'),
+            artist: track.artist || (track.source === 'extension_spotify' ? 'Spotify Artist' : (track.source === 'extension_youtube_music' ? 'YouTube Music Artist' : (track.source === 'extension_vk' ? 'VK Artist' : 'Yandex Music Artist'))),
+            album: track.album || (track.source === 'extension_spotify' ? 'Spotify Web Capture' : (track.source === 'extension_youtube_music' ? 'YouTube Music Capture' : (track.source === 'extension_vk' ? 'VK Music Capture' : 'Yandex Web Capture'))),
             coverUrl: track.coverUrl,
             duration: track.duration || 180,
-            source: track.source || (track.spotifyTrackId ? 'extension_spotify' : 'extension_yandex'),
+            source: track.source || (track.spotifyTrackId ? 'extension_spotify' : (track.youtubeMusicVideoId ? 'extension_youtube_music' : 'extension_yandex')),
             sourceUrl: track.sourceUrl,
             audioStreamUrl: track.audioStreamUrl,
             yandexTrackId: track.yandexTrackId,
             spotifyTrackId: track.spotifyTrackId,
+            youtubeMusicVideoId: track.youtubeMusicVideoId,
           }
         }, function(response) {
           pill.classList.remove('loading');
@@ -2753,7 +3207,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 `;
 
   const readme = `# AuraCloud Ingestion Extension (Manifest V3)
-Save tracks from supported music sites to your AuraCloud library.
+Save tracks from Yandex Music, VK, Spotify Web, and YouTube Music to your AuraCloud library.
 
 ## Install in Chrome, Brave, Edge, or another Chromium browser
 1. Open \`chrome://extensions/\` and turn on Developer mode.

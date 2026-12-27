@@ -57,7 +57,7 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
             Chromium Browser Extension
           </h2>
           <p className="text-xs text-[#a1a1aa] max-w-2xl leading-relaxed">
-            Save tracks and metadata from Yandex Music, VK, and Spotify Web to your AuraCloud library.
+            Save tracks and metadata from Yandex Music, VK, Spotify Web, and YouTube Music to your AuraCloud library.
           </p>
         </div>
 

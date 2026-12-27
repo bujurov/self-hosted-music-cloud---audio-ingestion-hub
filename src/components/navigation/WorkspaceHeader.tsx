@@ -1,4 +1,4 @@
-import { LogIn, LogOut } from 'lucide-react';
+import { LogIn, LogOut, Menu, X } from 'lucide-react';
 import { User } from '../../types';
 
 interface WorkspaceHeaderProps {
@@ -7,6 +7,8 @@ interface WorkspaceHeaderProps {
   currentUser: User | null;
   onLogout: () => void;
   onLogin: () => void;
+  isMobileNavOpen: boolean;
+  onToggleMobileNav: () => void;
 }
 
 const TAB_LABELS: Record<string, string> = {
@@ -16,9 +18,13 @@ const TAB_LABELS: Record<string, string> = {
   settings: 'System / Cloud Storage', admin: 'Administration / User Management',
 };
 
-export function WorkspaceHeader({ activeTab, isServerOnline, currentUser, onLogout, onLogin }: WorkspaceHeaderProps) {
+export function WorkspaceHeader({ activeTab, isServerOnline, currentUser, onLogout, onLogin, isMobileNavOpen, onToggleMobileNav }: WorkspaceHeaderProps) {
   return (
     <header className="h-16 border-b border-[#1e1e2e] px-8 flex items-center justify-between bg-[#09090b]/80 backdrop-blur-md sticky top-0 z-10 shrink-0">
+      <button type="button" className="mobile-menu-toggle" onClick={onToggleMobileNav}
+        aria-label={isMobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={isMobileNavOpen}>
+        {isMobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+      </button>
       <span className="text-xs uppercase tracking-widest text-[#52525b] font-bold">
         {TAB_LABELS[activeTab]}
       </span>

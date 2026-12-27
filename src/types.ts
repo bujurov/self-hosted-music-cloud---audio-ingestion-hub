@@ -19,7 +19,7 @@ export interface Track {
   size: number; // bytes
   filename: string;
   coverUrl?: string;
-  source: 'manual_upload' | 'extension_yandex' | 'extension_vk' | 'extension_spotify' | 'seed';
+  source: 'manual_upload' | 'extension_yandex' | 'extension_vk' | 'extension_spotify' | 'extension_youtube_music' | 'seed';
   sourceUrl?: string;
   createdAt: string;
   playsCount: number;

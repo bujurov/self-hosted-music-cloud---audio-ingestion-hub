@@ -8,6 +8,7 @@ import { ShareModal } from '../sharing/ShareModal';
 import { MetadataEditModal } from '../catalog/MetadataEditModal';
 import { LoginModal } from '../auth/LoginModal';
 import { Playlist, Track, User } from '../../types';
+import { useState } from 'react';
 import { useLibraryData } from '../../hooks/useLibraryData';
 import { usePlaybackController } from '../../hooks/usePlaybackController';
 import { useLibraryMutations } from '../../hooks/useLibraryMutations';
@@ -31,6 +32,7 @@ interface AuthenticatedWorkspaceProps {
 }
 
 export function AuthenticatedWorkspace({ library, playback, mutations, auth, ui, toast }: AuthenticatedWorkspaceProps) {
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const { tracks, playlists, stats, isServerOnline, offlineTracks, setTracks } = library;
   const { currentTrack, setCurrentTrack, isPlaying, setIsPlaying, queue, setQueue, isShuffle, setIsShuffle,
     repeatMode, localAudioUrl, offlineCoverUrls, handlePlayTrack, handleTogglePlayPause, handleNext,
@@ -49,10 +51,13 @@ export function AuthenticatedWorkspace({ library, playback, mutations, auth, ui,
       {toast.message && <div className="fixed top-20 right-8 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-[#18181b] border border-[#27272a] shadow-2xl ring-1 ring-[#f27d26]/30 text-xs font-semibold text-white animate-fade-in backdrop-blur-md"><div className="w-2 h-2 rounded-full bg-[#f27d26] animate-pulse shrink-0" /><span>{toast.message}</span></div>}
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} playlists={playlists}
         onSelectPlaylist={(playlistId) => { setSelectedPlaylistId(playlistId); setActiveTab('playlists'); }}
-        onOpenUpload={() => setUploadOpen(true)} stats={stats} currentUser={auth.user} isOfflineMode={isServerOnline === false} />
+        onOpenUpload={() => { setUploadOpen(true); setIsMobileNavOpen(false); }} stats={stats} currentUser={auth.user}
+        isOfflineMode={isServerOnline === false} isMobileNavOpen={isMobileNavOpen}
+        onCloseMobileNav={() => setIsMobileNavOpen(false)} />
       <main className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#09090b]">
         <WorkspaceHeader activeTab={activeTab} isServerOnline={isServerOnline} currentUser={auth.user}
-          onLogout={auth.onLogout} onLogin={() => auth.setLoginOpen(true)} />
+          onLogout={auth.onLogout} onLogin={() => auth.setLoginOpen(true)}
+          isMobileNavOpen={isMobileNavOpen} onToggleMobileNav={() => setIsMobileNavOpen((open) => !open)} />
         <LibraryContent activeTab={activeTab} tracks={visibleTracks} favoriteTracks={favoriteTracks}
           currentTrack={currentTrack} isPlaying={isPlaying} playlists={playlists} currentUser={auth.user}
           stats={stats} authToken={auth.token} selectedPlaylistId={selectedPlaylistId}

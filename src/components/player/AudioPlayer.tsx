@@ -252,6 +252,10 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         </div>
       </div>
 
+      <div className="mobile-player-aura" aria-hidden="true">
+        <AuraCloud isPlaying={isPlaying} />
+      </div>
+
       {/* Right Tools (1/3 width: Volume, Visualizer, Queue, Speed, Share) */}
       <div className="flex items-center justify-end gap-3 w-1/3">
         {/* Spectrum Visualizer Canvas */}

@@ -82,6 +82,10 @@ export function TrackRow({ track, index, isCurrent, isPlaying, isOfflineMode, of
                               <Heart className="w-3.5 h-3.5 text-[#f27d26] fill-[#f27d26] flex-shrink-0" />
                             )}
                           </div>
+                          <div className="mobile-track-details">
+                            <span className="truncate">{track.artist}</span>
+                            <span>{formatDuration(track.duration)}</span>
+                          </div>
                         </div>
                       </div>
                     </td>
