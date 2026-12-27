@@ -43,14 +43,25 @@ const upload = multer({
   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB
 });
 
-const playlistCoverUpload = multer({
+const imageUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, callback) => {
     if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) callback(null, true);
-    else callback(new Error('Playlist covers must be JPEG, PNG, or WebP images.'));
+    else callback(new Error('Images must be JPEG, PNG, or WebP.'));
   },
 });
+
+function isSupportedImage(file: Express.Multer.File) {
+  const isJpeg = file.mimetype === 'image/jpeg' && file.buffer[0] === 0xff && file.buffer[1] === 0xd8;
+  const isPng = file.mimetype === 'image/png' && file.buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  const isWebp = file.mimetype === 'image/webp' && file.buffer.toString('ascii', 0, 4) === 'RIFF' && file.buffer.toString('ascii', 8, 12) === 'WEBP';
+  return isJpeg || isPng || isWebp;
+}
+
+function getImageExtension(mimeType: string) {
+  return ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' } as Record<string, string>)[mimeType];
+}
 
 async function startServer() {
   const app = express();
@@ -138,6 +149,27 @@ async function startServer() {
   // Get current user profile
   app.get('/api/v1/auth/me', authMiddleware, async (req: Request, res: Response) => {
     res.json({ user: req.user });
+  });
+
+  app.put('/api/v1/auth/me/avatar', authMiddleware, (req: Request, res: Response, next) => {
+    imageUpload.single('avatar')(req, res, (error) => {
+      if (error) return res.status(400).json({ error: error.message });
+      next();
+    });
+  }, async (req: Request, res: Response) => {
+    try {
+      const file = req.file;
+      if (!file) return res.status(400).json({ error: 'Choose a JPEG, PNG, or WebP image.' });
+      if (!isSupportedImage(file)) return res.status(400).json({ error: 'The selected file is not a valid JPEG, PNG, or WebP image.' });
+
+      const filename = `avatar_${req.user!.id}_${Date.now()}${getImageExtension(file.mimetype)}`;
+      const avatarUrl = `/uploads/covers/${filename}`;
+      await fs.promises.writeFile(path.join(UPLOAD_COVER_DIR, filename), file.buffer);
+      const user = await prisma.user.update({ where: { id: req.user!.id }, data: { avatarUrl } });
+      res.json({ user: { id: user.id, username: user.username, displayName: user.displayName, role: user.role, avatarUrl: user.avatarUrl, isActive: user.isActive, createdAt: user.createdAt } });
+    } catch {
+      res.status(500).json({ error: 'Could not update profile picture.' });
+    }
   });
 
   // Verify Invite Token (Public endpoint for registration screen)
@@ -240,7 +272,7 @@ async function startServer() {
             passwordHash,
             role: invite.targetRole || 'user',
             isActive: true,
-            avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanUsername}`,
+            avatarUrl: '/icons/AuraCloud.svg',
           },
         });
 
@@ -1100,7 +1132,7 @@ async function startServer() {
   });
 
   app.put('/api/v1/playlists/:id/cover', authMiddleware, (req: Request, res: Response, next) => {
-    playlistCoverUpload.single('cover')(req, res, (error) => {
+    imageUpload.single('cover')(req, res, (error) => {
       if (error) return res.status(400).json({ error: error.message });
       next();
     });
@@ -1109,12 +1141,9 @@ async function startServer() {
       const file = req.file;
       if (!file) return res.status(400).json({ error: 'Choose a JPEG, PNG, or WebP image.' });
 
-      const isJpeg = file.mimetype === 'image/jpeg' && file.buffer[0] === 0xff && file.buffer[1] === 0xd8;
-      const isPng = file.mimetype === 'image/png' && file.buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-      const isWebp = file.mimetype === 'image/webp' && file.buffer.toString('ascii', 0, 4) === 'RIFF' && file.buffer.toString('ascii', 8, 12) === 'WEBP';
-      if (!isJpeg && !isPng && !isWebp) return res.status(400).json({ error: 'The selected file is not a valid JPEG, PNG, or WebP image.' });
+      if (!isSupportedImage(file)) return res.status(400).json({ error: 'The selected file is not a valid JPEG, PNG, or WebP image.' });
 
-      const extension = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }[file.mimetype] || '.img';
+      const extension = getImageExtension(file.mimetype);
       const filename = `playlist_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${extension}`;
       const coverUrl = `/uploads/covers/${filename}`;
       await fs.promises.writeFile(path.join(UPLOAD_COVER_DIR, filename), file.buffer);

@@ -19,7 +19,7 @@ interface AuthenticatedWorkspaceProps {
   library: ReturnType<typeof useLibraryData>;
   playback: ReturnType<typeof usePlaybackController>;
   mutations: ReturnType<typeof useLibraryMutations>;
-  auth: { token: string | null; user: User; isLoginOpen: boolean; setLoginOpen: (open: boolean) => void; onLoginSuccess: (token: string, user: User) => void; onLogout: () => void };
+  auth: { token: string | null; user: User; setUser: (user: User) => void; isLoginOpen: boolean; setLoginOpen: (open: boolean) => void; onLoginSuccess: (token: string, user: User) => void; onLogout: () => void };
   ui: {
     activeTab: string; setActiveTab: (tab: string) => void;
     selectedPlaylistId: string | null; setSelectedPlaylistId: (id: string | null) => void;
@@ -46,6 +46,21 @@ export function AuthenticatedWorkspace({ library, playback, mutations, auth, ui,
   const visibleTracks = isServerOnline === false ? offlineTracks.map((saved) => saved.track) : tracks;
   const favoriteTracks = visibleTracks.filter((track) => track.favorite);
 
+  const handleUpdateAvatar = async (file: File) => {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    const response = await fetch('/api/v1/auth/me/avatar', {
+      method: 'PUT',
+      headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {},
+      body: formData,
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Could not update profile picture.');
+    auth.setUser(data.user as User);
+    localStorage.setItem('auracloud_user', JSON.stringify(data.user));
+    toast.show('Profile picture updated.');
+  };
+
   return (
     <div className="flex h-screen bg-[#09090b] text-[#fafafa] font-sans overflow-hidden select-none">
       {toast.message && <div className="fixed top-20 right-8 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-[#18181b] border border-[#27272a] shadow-2xl ring-1 ring-[#f27d26]/30 text-xs font-semibold text-white animate-fade-in backdrop-blur-md"><div className="w-2 h-2 rounded-full bg-[#f27d26] animate-pulse shrink-0" /><span>{toast.message}</span></div>}
@@ -57,6 +72,7 @@ export function AuthenticatedWorkspace({ library, playback, mutations, auth, ui,
       <main className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#09090b]">
         <WorkspaceHeader activeTab={activeTab} isServerOnline={isServerOnline} currentUser={auth.user}
           onLogout={auth.onLogout} onLogin={() => auth.setLoginOpen(true)}
+          onUpdateAvatar={handleUpdateAvatar}
           isMobileNavOpen={isMobileNavOpen} onToggleMobileNav={() => setIsMobileNavOpen((open) => !open)} />
         <LibraryContent activeTab={activeTab} tracks={visibleTracks} favoriteTracks={favoriteTracks}
           currentTrack={currentTrack} isPlaying={isPlaying} playlists={playlists} currentUser={auth.user}

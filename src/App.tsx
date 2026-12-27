@@ -163,7 +163,7 @@ export default function App() {
   }
 
   return <AuthenticatedWorkspace library={library} playback={playback} mutations={mutations}
-    auth={{ token: authToken, user: currentUser, isLoginOpen, setLoginOpen: setIsLoginOpen,
+    auth={{ token: authToken, user: currentUser, setUser: setCurrentUser, isLoginOpen, setLoginOpen: setIsLoginOpen,
       onLoginSuccess: handleLoginSuccess, onLogout: handleLogout }}
     ui={{ activeTab, setActiveTab, selectedPlaylistId, setSelectedPlaylistId, isUploadOpen,
       setUploadOpen: setIsUploadOpen, isQueueOpen, setQueueOpen: setIsQueueOpen,

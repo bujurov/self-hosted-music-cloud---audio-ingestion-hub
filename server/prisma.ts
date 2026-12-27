@@ -33,7 +33,7 @@ export async function bootstrapDatabase() {
         passwordHash,
         role: 'admin',
         isActive: true,
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+        avatarUrl: '/icons/AuraCloud.svg',
       },
     });
     console.log(`[BOOTSTRAP] Created initial administrator account: "${adminUsername}"`);

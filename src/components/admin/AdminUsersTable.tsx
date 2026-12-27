@@ -37,7 +37,7 @@ export function AdminUsersTable({ users, currentUser, onResetPassword, onSetPass
                     <td className="py-3 px-5">
                       <div className="flex items-center gap-3">
                         <img
-                          src={u.avatarUrl || `https://api.dicebear.com/7.x/bottts/svg?seed=${u.username}`}
+                          src={u.avatarUrl || '/icons/AuraCloud.svg'}
                           alt={u.username}
                           className="w-9 h-9 rounded-full bg-[#18181b] border border-[#27272a] object-cover flex-shrink-0"
                           referrerPolicy="no-referrer"
