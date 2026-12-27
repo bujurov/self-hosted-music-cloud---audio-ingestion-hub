@@ -46,7 +46,7 @@ export async function listOfflineTracks(userId: string): Promise<OfflineTrack[]>
     const request = store.index('byUser').getAll(userId);
     request.onsuccess = () => {
       const records = request.result as OfflineTrack[];
-      const demoRecords = records.filter((record) => (record.track as Track & { source?: string }).source === 'seed');
+      const demoRecords = records.filter((record) => (record.track as unknown as { source?: string }).source === 'seed');
       demoRecords.forEach((record) => store.delete([userId, record.track.id]));
       resolve(records.filter((record) => !demoRecords.includes(record)));
     };
