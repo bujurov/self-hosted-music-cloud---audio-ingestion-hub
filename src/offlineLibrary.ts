@@ -42,8 +42,14 @@ function openDatabase(): Promise<IDBDatabase> {
 export async function listOfflineTracks(userId: string): Promise<OfflineTrack[]> {
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
-    const request = database.transaction(TRACK_STORE, 'readonly').objectStore(TRACK_STORE).index('byUser').getAll(userId);
-    request.onsuccess = () => resolve(request.result as OfflineTrack[]);
+    const store = database.transaction(TRACK_STORE, 'readwrite').objectStore(TRACK_STORE);
+    const request = store.index('byUser').getAll(userId);
+    request.onsuccess = () => {
+      const records = request.result as OfflineTrack[];
+      const demoRecords = records.filter((record) => (record.track as Track & { source?: string }).source === 'seed');
+      demoRecords.forEach((record) => store.delete([userId, record.track.id]));
+      resolve(records.filter((record) => !demoRecords.includes(record)));
+    };
     request.onerror = () => reject(request.error);
     database.close();
   });
@@ -88,9 +94,15 @@ export async function clearOfflineTracks(userId: string): Promise<void> {
 export async function listOfflinePlaylists(userId: string): Promise<Playlist[]> {
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
-    const request = database.transaction(PLAYLIST_STORE, 'readonly').objectStore(PLAYLIST_STORE).index('byUser').getAll(userId);
+    const store = database.transaction(PLAYLIST_STORE, 'readwrite').objectStore(PLAYLIST_STORE);
+    const request = store.index('byUser').getAll(userId);
     request.onsuccess = () => {
-      resolve((request.result as OfflinePlaylist[]).map((record) => ({
+      const records = request.result as OfflinePlaylist[];
+      const demoIds = new Set(['pl_favorites', 'pl-favorites']);
+      const demoNames = new Set(['AuraCloud Favorites', 'Starred & Ingested']);
+      const demoRecords = records.filter((record) => demoIds.has(record.playlist.id) || demoNames.has(record.playlist.name));
+      demoRecords.forEach((record) => store.delete([userId, record.playlist.id]));
+      resolve(records.filter((record) => !demoRecords.includes(record)).map((record) => ({
         ...record.playlist,
         coverUrl: record.cover ? URL.createObjectURL(record.cover) : record.playlist.coverUrl,
       })));
