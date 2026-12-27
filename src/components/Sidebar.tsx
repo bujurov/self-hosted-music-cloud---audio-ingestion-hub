@@ -12,7 +12,6 @@ import {
   Radio,
   Sparkles,
   ShieldCheck,
-  Download,
 } from 'lucide-react';
 import { Playlist, ServerStats } from '../types';
 
@@ -24,6 +23,7 @@ interface SidebarProps {
   onOpenUpload: () => void;
   stats: ServerStats | null;
   currentUser?: any;
+  isOfflineMode?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -34,6 +34,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenUpload,
   stats,
   currentUser,
+  isOfflineMode = false,
 }) => {
   const formatBytes = (bytes: number) => {
     if (!bytes) return '0 MB';
@@ -47,7 +48,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'artists', label: 'Artists', icon: Mic2 },
     { id: 'albums', label: 'Albums', icon: Disc },
     { id: 'playlists', label: 'Playlists', icon: ListPlus, badge: playlists.length },
-    { id: 'offline', label: 'Доступно офлайн', icon: Download },
     { id: 'extension', label: 'Browser Extension', icon: Chrome, highlight: true },
     { id: 'shares', label: 'Shared Links', icon: Share2 },
     { id: 'settings', label: 'Cloud Storage', icon: HardDrive },
@@ -79,7 +79,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Upload Call-to-action */}
-      <div className="px-4 pt-4 pb-2">
+      {!isOfflineMode && <div className="px-4 pt-4 pb-2">
         <button
           id="sidebar-upload-btn"
           onClick={onOpenUpload}
@@ -88,7 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <UploadCloud className="w-4 h-4 text-white" />
           <span>Upload Track</span>
         </button>
-      </div>
+      </div>}
 
       {/* Main Navigation */}
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-6">
@@ -97,7 +97,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Library
           </div>
           <nav className="space-y-1">
-            {navItems.map((item) => {
+            {navItems.filter((item) => !isOfflineMode || item.id === 'tracks').map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
@@ -136,7 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* User Playlists quick list */}
-        <div>
+        {!isOfflineMode && <div>
           <div className="text-[10px] uppercase tracking-widest text-[#52525b] mb-2 px-2 font-semibold flex items-center justify-between">
             <span>Playlists</span>
             <span className="text-[10px] text-[#52525b] font-mono">{playlists.length}</span>
@@ -163,11 +163,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <p className="px-2 text-xs text-[#52525b] italic">No playlists yet</p>
             )}
           </div>
-        </div>
+        </div>}
       </div>
 
       {/* Storage stats card matching design */}
-      <div className="px-4 pb-4 mt-auto">
+      {!isOfflineMode && <div className="px-4 pb-4 mt-auto">
         <div className="bg-[#18181b] p-4 rounded-xl border border-[#27272a] space-y-2">
           <div className="text-xs text-[#a1a1aa] flex items-center justify-between">
             <span>Storage: {formatBytes(stats?.totalStorageBytes || 0)}</span>
@@ -191,7 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span className="text-[#a1a1aa]">Private Cloud</span>
           </div>
         </div>
-      </div>
+      </div>}
     </aside>
   );
 };

@@ -18,7 +18,6 @@ import { InviteRegisterView } from './components/InviteRegisterView';
 import { PasswordResetView } from './components/PasswordResetView';
 import { LoginModal } from './components/LoginModal';
 import { PrivateLoginView } from './components/PrivateLoginView';
-import { OfflineTracksView } from './components/OfflineTracksView';
 import { Track, Playlist, ServerStats, User } from './types';
 import { clearOfflineTracks, deleteOfflineTrack, listOfflineTracks, OfflineTrack, saveOfflineTrack } from './offlineLibrary';
 import {
@@ -134,6 +133,7 @@ export default function App() {
   // Main application state
   const [activeTab, setActiveTab] = useState<string>('tracks');
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [isServerOnline, setIsServerOnline] = useState<boolean | null>(null);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [stats, setStats] = useState<ServerStats | null>(null);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
@@ -144,9 +144,28 @@ export default function App() {
   const [offlineTracks, setOfflineTracks] = useState<OfflineTrack[]>([]);
   const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
   const [localAudioUrl, setLocalAudioUrl] = useState<string | null>(null);
+  const [offlineCoverUrls, setOfflineCoverUrls] = useState<Record<string, string>>({});
   const [queue, setQueue] = useState<Track[]>([]);
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off');
+
+  useEffect(() => {
+    const next: Record<string, string> = {};
+    offlineTracks.forEach((saved) => {
+      if (saved.cover) next[saved.track.id] = URL.createObjectURL(saved.cover);
+    });
+    setOfflineCoverUrls(next);
+    return () => Object.values(next).forEach((url) => URL.revokeObjectURL(url));
+  }, [offlineTracks]);
+
+  useEffect(() => {
+    if (isServerOnline === false && currentTrack) {
+      const saved = offlineTracks.find((item) => item.track.id === currentTrack.id);
+      setLocalAudioUrl(saved ? URL.createObjectURL(saved.audio) : null);
+    } else {
+      setLocalAudioUrl(null);
+    }
+  }, [currentTrack?.id, isServerOnline, offlineTracks]);
 
   // Modals and Drawers
   const [isUploadOpen, setIsUploadOpen] = useState<boolean>(false);
@@ -173,7 +192,21 @@ export default function App() {
       fetchTracks(authToken);
       fetchPlaylists(authToken);
       fetchStats(authToken);
+      const retryTimer = window.setInterval(() => fetchTracks(authToken), 30000);
+      const retryOnOnline = () => fetchTracks(authToken);
+      const switchToOfflineCatalog = () => {
+        setIsServerOnline(false);
+        setActiveTab('tracks');
+      };
+      window.addEventListener('online', retryOnOnline);
+      window.addEventListener('offline', switchToOfflineCatalog);
+      return () => {
+        window.clearInterval(retryTimer);
+        window.removeEventListener('online', retryOnOnline);
+        window.removeEventListener('offline', switchToOfflineCatalog);
+      };
     } else {
+      setIsServerOnline(null);
       setTracks([]);
       setPlaylists([]);
       setStats(null);
@@ -236,11 +269,6 @@ export default function App() {
     if (currentTrack?.id === track.id) setLocalAudioUrl(null);
   };
 
-  const handlePlayOffline = (saved: OfflineTrack) => {
-    handlePlayTrack(saved.track, offlineTracks.map((item) => item.track));
-    setLocalAudioUrl(URL.createObjectURL(saved.audio));
-  };
-
   const fetchTracks = async (token?: string) => {
     const t = token || authToken || localStorage.getItem('auracloud_token');
     if (!t) return;
@@ -252,8 +280,14 @@ export default function App() {
         handleLogout();
         return;
       }
+      if (!res.ok) {
+        setIsServerOnline(false);
+        setActiveTab('tracks');
+        return;
+      }
       const data = await res.json();
       if (data.tracks) {
+        setIsServerOnline(true);
         setTracks(data.tracks);
         if (!currentTrack && data.tracks.length > 0) {
           setCurrentTrack(data.tracks[0]);
@@ -262,6 +296,8 @@ export default function App() {
       }
     } catch (e) {
       console.error(e);
+      setIsServerOnline(false);
+      setActiveTab('tracks');
     }
   };
 
@@ -303,7 +339,6 @@ export default function App() {
 
   // Playback handlers
   const handlePlayTrack = (track: Track, newQueue?: Track[]) => {
-    setLocalAudioUrl(null);
     setCurrentTrack(track);
     setIsPlaying(true);
     if (newQueue && newQueue.length > 0) {
@@ -580,6 +615,10 @@ export default function App() {
     return <PrivateLoginView onLoginSuccess={handleLoginSuccess} />;
   }
 
+  const visibleTracks = isServerOnline === false
+    ? offlineTracks.map((saved) => saved.track)
+    : tracks;
+
   return (
     <div className="flex h-screen bg-[#09090b] text-[#fafafa] font-sans overflow-hidden select-none">
       {/* Toast Notification matching design notification card */}
@@ -602,6 +641,7 @@ export default function App() {
         onOpenUpload={() => setIsUploadOpen(true)}
         stats={stats}
         currentUser={currentUser}
+        isOfflineMode={isServerOnline === false}
       />
 
       {/* Main Content Area with sticky header matching Design HTML */}
@@ -614,7 +654,6 @@ export default function App() {
               {activeTab === 'albums' && 'Library / Albums'}
               {activeTab === 'artists' && 'Library / Artists'}
               {activeTab === 'playlists' && 'Library / Playlists'}
-              {activeTab === 'offline' && 'Library / Available Offline'}
               {activeTab === 'extension' && 'Ingestion / Browser Extension'}
               {activeTab === 'shares' && 'Ingestion / Shared Links'}
               {activeTab === 'settings' && 'System / Cloud Storage'}
@@ -623,13 +662,18 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-4">
-            <button
+            {isServerOnline === false && (
+              <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-300">
+                Нет связи · офлайн-треки
+              </span>
+            )}
+            {isServerOnline !== false && <button
               onClick={() => setActiveTab('extension')}
               className="flex items-center gap-2 text-xs text-[#a1a1aa] hover:text-white px-3 py-1.5 rounded-md hover:bg-[#18181b] transition-colors"
             >
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Extension Active</span>
-            </button>
+            </button>}
 
             {/* Auth User Status Pill */}
             {currentUser ? (
@@ -677,7 +721,8 @@ export default function App() {
 
             <button
               onClick={() => setIsUploadOpen(true)}
-              className="bg-[#f27d26] hover:bg-[#d96c1d] px-4 py-2 rounded-md text-sm font-semibold text-white transition-colors shadow-sm cursor-pointer"
+              disabled={isServerOnline === false}
+              className="bg-[#f27d26] hover:bg-[#d96c1d] disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 rounded-md text-sm font-semibold text-white transition-colors shadow-sm cursor-pointer"
             >
               Upload Track
             </button>
@@ -688,10 +733,10 @@ export default function App() {
         <div className="flex-1 overflow-y-auto px-8 py-6 pb-36">
           {activeTab === 'tracks' && (
             <TrackListTable
-              tracks={tracks}
+              tracks={visibleTracks}
               currentTrack={currentTrack}
               isPlaying={isPlaying}
-              onPlayTrack={(track) => handlePlayTrack(track, tracks)}
+              onPlayTrack={(track) => handlePlayTrack(track, visibleTracks)}
               onTogglePlayPause={handleTogglePlayPause}
               onShareTrack={(track) => setShareModalTarget({ type: 'track', item: track })}
               onEditTrack={(track) => setEditingTrack(track)}
@@ -704,11 +749,9 @@ export default function App() {
               downloadProgress={downloadProgress}
               onDownloadOffline={handleDownloadOffline}
               onRemoveOffline={handleRemoveOffline}
+              isOfflineMode={isServerOnline === false}
+              offlineCoverUrls={offlineCoverUrls}
             />
-          )}
-
-          {activeTab === 'offline' && (
-            <OfflineTracksView tracks={offlineTracks} onPlay={handlePlayOffline} onRemove={handleRemoveOffline} />
           )}
 
           {activeTab === 'albums' && (

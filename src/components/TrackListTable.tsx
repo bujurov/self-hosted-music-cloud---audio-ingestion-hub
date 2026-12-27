@@ -33,6 +33,8 @@ interface TrackListTableProps {
   downloadProgress?: Record<string, number>;
   onDownloadOffline?: (track: Track) => void;
   onRemoveOffline?: (track: Track) => void;
+  isOfflineMode?: boolean;
+  offlineCoverUrls?: Record<string, string>;
 }
 
 export const TrackListTable: React.FC<TrackListTableProps> = ({
@@ -52,6 +54,8 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
   downloadProgress = {},
   onDownloadOffline,
   onRemoveOffline,
+  isOfflineMode = false,
+  offlineCoverUrls = {},
 }: TrackListTableProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFormat, setSelectedFormat] = useState<string>('all');
@@ -126,7 +130,9 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-[#fafafa]">Private Collection</h1>
           <p className="text-xs text-[#a1a1aa] mt-0.5">
-            Lossless audio catalog with instant HTTP Range seeking
+            {isOfflineMode
+              ? `Сохранённые на этом устройстве треки · ${tracks.length} доступно офлайн`
+              : 'Lossless audio catalog with instant HTTP Range seeking'}
           </p>
         </div>
         <div className="flex gap-2">
@@ -284,7 +290,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
                       <div className="flex items-center gap-3">
                         <img
                           src={
-                            track.coverUrl ||
+                            (isOfflineMode ? offlineCoverUrls[track.id] : track.coverUrl) ||
                             'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80'
                           }
                           alt={track.title}
@@ -368,6 +374,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
                     {/* Actions Menu */}
                     <td className="py-3 px-4 text-center relative">
                       <div className="flex items-center justify-center gap-1">
+                        {!isOfflineMode && <>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -391,6 +398,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
                         >
                           <Share2 className="w-3.5 h-3.5" />
                         </button>
+                        </>}
 
                         <div className="relative">
                           <button
@@ -412,6 +420,18 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
                               onClick={(e) => e.stopPropagation()}
                               className="absolute right-0 top-8 w-48 bg-[#18181b] border border-[#27272a] rounded-lg shadow-2xl py-1 z-50 text-xs text-[#a1a1aa]"
                             >
+                              {isOfflineMode ? (
+                                <button
+                                  onClick={() => {
+                                    onRemoveOffline?.(track);
+                                    setActiveMenuTrackId(null);
+                                  }}
+                                  className="w-full px-3 py-2 text-left hover:bg-[#27272a] hover:text-red-400 flex items-center gap-2"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Удалить офлайн-копию</span>
+                                </button>
+                              ) : <>
                               <button
                                 onClick={() => {
                                   if (offlineTrackIds.has(track.id)) onRemoveOffline?.(track);
@@ -498,6 +518,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span>Delete Track</span>
                               </button>
+                              </>}
                             </div>
                           )}
                         </div>
@@ -511,9 +532,13 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
 
           {filteredTracks.length === 0 && (
             <div className="text-center py-16 text-[#52525b] space-y-2">
-              <p className="text-sm">No tracks found matching your filter</p>
+              <p className="text-sm">
+                {isOfflineMode ? 'Нет сохранённых офлайн-треков' : 'No tracks found matching your filter'}
+              </p>
               <p className="text-xs text-[#71717a]">
-                Try adjusting the search query or upload audio files via the left sidebar.
+                {isOfflineMode
+                  ? 'Офлайн-копии можно сохранять из музыкального каталога при подключении к серверу.'
+                  : 'Try adjusting the search query or upload audio files via the left sidebar.'}
               </p>
             </div>
           )}
