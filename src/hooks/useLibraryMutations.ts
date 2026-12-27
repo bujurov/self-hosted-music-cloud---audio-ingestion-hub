@@ -95,21 +95,32 @@ export function useLibraryMutations({ authToken, currentUser, library, playback,
     const track = tracks.find((item) => item.id === trackId);
     if (!track) return;
     const favorite = !track.favorite;
-    setTracks(tracks.map((item) => item.id === trackId ? { ...item, favorite } : item));
+    setTracks((current) => current.map((item) => item.id === trackId ? { ...item, favorite } : item));
     const savedTrack = offlineTracks.find((item) => item.track.id === trackId);
-    if (savedTrack) {
-      const updatedSaved = { ...savedTrack, track: { ...savedTrack.track, favorite } };
+    const updatedSaved = savedTrack ? { ...savedTrack, track: { ...savedTrack.track, favorite } } : null;
+    if (updatedSaved) {
       setOfflineTracks((current) => current.map((item) => item.track.id === trackId ? updatedSaved : item));
       void saveOfflineTrack(updatedSaved).catch(console.error);
     }
     const token = authToken || localStorage.getItem('auracloud_token');
     try {
-      await fetch(`/api/v1/tracks/${trackId}`, {
+      const response = await fetch(`/api/v1/tracks/${trackId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ favorite }),
       });
-    } catch (error) { console.error(error); }
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || 'Не удалось изменить избранное.');
+      }
+    } catch (error) {
+      setTracks((current) => current.map((item) => item.id === trackId ? { ...item, favorite: track.favorite } : item));
+      if (savedTrack) {
+        setOfflineTracks((current) => current.map((item) => item.track.id === trackId ? savedTrack : item));
+        void saveOfflineTrack(savedTrack).catch(console.error);
+      }
+      showToast(error instanceof Error ? error.message : 'Не удалось изменить избранное.');
+    }
   };
 
   const savePlaylistsOffline = (next: Playlist[]) => {
