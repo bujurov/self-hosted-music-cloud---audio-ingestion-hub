@@ -76,12 +76,12 @@ export function TrackActionsMenu({ track, isOfflineMode, isSavedOffline, downloa
                                   else onDownloadOffline?.(track);
                                   setIsMenuOpen(false);
                                 }}
-                                disabled={downloadProgress[track.id] !== undefined}
+                                disabled={downloadProgress !== undefined}
                                 className="w-full px-3 py-2 text-left hover:bg-[#27272a] hover:text-white flex items-center gap-2 disabled:opacity-60"
                               >
                                 <Download className="w-3.5 h-3.5 text-[#f27d26]" />
-                                <span>{downloadProgress[track.id] !== undefined
-                                  ? `Скачивание ${downloadProgress[track.id]}%`
+                                <span>{downloadProgress !== undefined
+                                  ? `Скачивание ${downloadProgress}%`
                                   : isSavedOffline ? 'Удалить офлайн-копию' : 'Скачать офлайн'}</span>
                               </button>
 
