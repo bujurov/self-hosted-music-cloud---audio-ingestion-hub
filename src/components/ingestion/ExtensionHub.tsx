@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { Track } from '../../types';
 import { ExtensionSimulatorPanel } from './ExtensionSimulatorPanel';
+import { ExtensionGuidePanel } from './ExtensionGuidePanel';
+import { ExtensionCodePanel } from './ExtensionCodePanel';
 
 interface ExtensionHubProps {
   onTrackIngested: (newTrack: Track) => void;
@@ -597,136 +599,8 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
         </button>
       </div>
 
-      {/* Tab 1: Installation Guide */}
-      {activeTab === 'guide' && (
-        <div className="bg-[#18181b] p-6 rounded-xl border border-[#27272a] space-y-6">
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-[#fafafa]">
-              Инструкция по установке в Google Chrome, Яндекс Браузер, Edge и Brave
-            </h3>
-            <p className="text-xs text-[#a1a1aa]">
-              Расширение работает на современном стандарте Google Manifest V3 и не требует публикации в Web Store.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-[#09090b] p-4.5 rounded-xl border border-[#27272a] space-y-2.5">
-              <span className="text-xs font-bold text-[#f27d26] font-mono">ШАГ 01</span>
-              <h4 className="text-sm font-semibold text-[#fafafa]">Получите файлы расширения</h4>
-              <p className="text-xs text-[#a1a1aa] leading-relaxed">
-                Нажмите <strong className="text-white">«Скачать архив (.ZIP)»</strong> и распакуйте его в любую папку на компьютере (например, в <code className="text-white font-mono">auracloud-extension</code>).
-              </p>
-              <div className="pt-1">
-                <span className="text-[11px] text-[#52525b] block">
-                  Либо нажмите <strong className="text-[#a1a1aa]">«Сохранить готовую папку»</strong> для сохранения без архиватора.
-                </span>
-              </div>
-            </div>
-
-            <div className="bg-[#09090b] p-4.5 rounded-xl border border-[#27272a] space-y-2.5">
-              <span className="text-xs font-bold text-[#f27d26] font-mono">ШАГ 02</span>
-              <h4 className="text-sm font-semibold text-[#fafafa]">Включите режим разработчика</h4>
-              <p className="text-xs text-[#a1a1aa] leading-relaxed">
-                Откройте в новой вкладке адрес:
-              </p>
-              <code className="text-xs text-[#f27d26] font-mono bg-[#18181b] px-2 py-1 rounded block border border-[#27272a]">
-                chrome://extensions
-              </code>
-              <p className="text-xs text-[#a1a1aa] leading-relaxed">
-                В правом верхнем углу включите тумблер <strong>«Режим разработчика»</strong> (Developer mode).
-              </p>
-            </div>
-
-            <div className="bg-[#09090b] p-4.5 rounded-xl border border-[#27272a] space-y-2.5">
-              <span className="text-xs font-bold text-[#f27d26] font-mono">ШАГ 03</span>
-              <h4 className="text-sm font-semibold text-[#fafafa]">Загрузите папку</h4>
-              <p className="text-xs text-[#a1a1aa] leading-relaxed">
-                В верхнем меню нажмите кнопку <strong>«Загрузить распакованное расширение»</strong> (Load unpacked) и выберите распакованную папку.
-              </p>
-              <p className="text-[11px] text-emerald-400 font-medium">
-                Готово! Иконка AuraCloud появится на панели расширений.
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-[#09090b] p-4.5 rounded-xl border border-[#27272a] space-y-3">
-            <h4 className="text-xs font-bold text-[#fafafa] uppercase tracking-wider flex items-center gap-2">
-              <Info className="w-4 h-4 text-[#f27d26]" />
-              Как пользоваться расширением:
-            </h4>
-            <ol className="text-xs text-[#a1a1aa] space-y-2.5 list-decimal list-inside leading-relaxed">
-              <li>Кликните на значок расширения в браузере и убедитесь, что указаны ваш <strong className="text-white">Server URL</strong> и <strong className="text-white">API Key</strong> (они уже предзаполнены). Нажмите <strong className="text-white">Save Settings</strong>.</li>
-              <li>
-                <strong className="text-amber-300">🔑 Авторизация Яндекс (1 клик):</strong> В меню расширения нажмите красную кнопку <strong className="text-rose-400">«🔑 Авторизовать Яндекс (1 клик)»</strong>.
-                <span className="block text-[11px] text-zinc-400 pl-4 mt-0.5">
-                  Без авторизации Яндекс.Музыка отдает лишь 30-секундный превью-файл. Авторизация в 1 клик позволяет расширению запрашивать <b>полную версию трека (3-5 мин)</b> в студийном качестве 320 kbps!
-                </span>
-              </li>
-              <li>Откройте <strong className="text-white">Яндекс Музыку</strong>, <strong className="text-white">ВКонтакте (VK Музыка)</strong> или <strong className="text-white">Spotify Web</strong>.</li>
-              <li>Запустите воспроизведение любого трека — в правом нижнем углу страницы появится кнопка <strong className="text-[#f27d26]">☁️ Save to AuraCloud</strong>.</li>
-              <li>Нажмите её — расширение обратится к защищённому API стриминга с OAuth-токеном, вычислит MD5-подпись хранилища и скачает <strong className="text-emerald-400">настоящий полный MP3-файл (320 kbps)</strong> без сжатия, потерь и без 30-секундных ограничений!</li>
-            </ol>
-          </div>
-        </div>
-      )}
-
-      {/* Tab 2: Extension Code Files */}
-      {activeTab === 'code' && (
-        <div className="bg-[#18181b] rounded-xl border border-[#27272a] overflow-hidden space-y-0">
-          {/* File Tab Strip & Actions */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 bg-[#09090b] border-b border-[#27272a]">
-            <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-              {Object.keys(codeFiles).map((filename) => (
-                <button
-                  key={filename}
-                  onClick={() => setSelectedFile(filename)}
-                  className={`px-3 py-1.5 rounded text-xs font-mono transition-colors whitespace-nowrap ${
-                    selectedFile === filename
-                      ? 'bg-[#18181b] text-[#f27d26] font-bold border border-[#f27d26]/40'
-                      : 'text-[#a1a1aa] hover:text-[#fafafa]'
-                  }`}
-                >
-                  {filename}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-auto">
-              <button
-                onClick={() => handleCopy(codeFiles[selectedFile] || '', 'code')}
-                className="px-2.5 py-1.5 rounded bg-[#18181b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] text-xs font-mono flex items-center gap-1.5 border border-[#27272a] transition-colors"
-                title="Скопировать код текущего файла в буфер обмена"
-              >
-                {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedCode ? 'Скопировано!' : 'Копировать'}</span>
-              </button>
-
-              <button
-                onClick={() => handleDownloadSingleFile(selectedFile, codeFiles[selectedFile] || '')}
-                className="px-2.5 py-1.5 rounded bg-[#18181b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] text-xs font-mono flex items-center gap-1.5 border border-[#27272a] transition-colors"
-                title="Скачать данный файл отдельно"
-              >
-                <FileDown className="w-3.5 h-3.5 text-[#f27d26]" />
-                <span>Скачать {selectedFile}</span>
-              </button>
-
-              <button
-                onClick={handleDownloadAllIndividualFiles}
-                className="px-2.5 py-1.5 rounded bg-[#f27d26]/10 hover:bg-[#f27d26]/20 text-[#f27d26] text-xs font-mono flex items-center gap-1.5 border border-[#f27d26]/30 transition-colors"
-                title="Скачать все файлы по очереди без архивации"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Все файлы</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="p-4 bg-[#09090b] overflow-x-auto max-h-[460px] font-mono text-xs text-[#a1a1aa] leading-relaxed">
-            <pre>{codeFiles[selectedFile] || '// Загрузка содержимого файла...'}</pre>
-          </div>
-        </div>
-      )}
-
+      <ExtensionGuidePanel activeTab={activeTab} />
+      <ExtensionCodePanel activeTab={activeTab} codeFiles={codeFiles} selectedFile={selectedFile} copiedCode={copiedCode} onSelectFile={setSelectedFile} onCopyCode={(text) => handleCopy(text, 'code')} onDownloadFile={handleDownloadSingleFile} onDownloadAll={handleDownloadAllIndividualFiles} />
       {/* Tab 3: Simulator */}
       <ExtensionSimulatorPanel activeTab={activeTab} simSource={simSource} simTitle={simTitle} simArtist={simArtist} simAlbum={simAlbum} simDuration={simDuration} simCover={simCover} simIncludeAudio={simIncludeAudio} simLoading={simLoading} simResponse={simResponse} presets={presets} applyPreset={applyPreset} onSourceChange={setSimSource} onTitleChange={setSimTitle} onArtistChange={setSimArtist} onAlbumChange={setSimAlbum} onDurationChange={setSimDuration} onCoverChange={setSimCover} onIncludeAudioChange={setSimIncludeAudio} onSubmit={handleSimulateIngest} />
     </div>
