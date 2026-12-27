@@ -1,5 +1,6 @@
+import { AuraAnimation } from '../common/AuraAnimation';
 import React, { useState } from 'react';
-import { Lock, User, Radio, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Lock, User, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
 
 interface PrivateLoginViewProps {
   onLoginSuccess: (token: string, user: any) => void;
@@ -44,9 +45,7 @@ export const PrivateLoginView: React.FC<PrivateLoginViewProps> = ({ onLoginSucce
       <div className="w-full max-w-md relative z-10 animate-fade-in">
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#18181b] border border-[#27272a] shadow-xl text-[#f27d26] mb-3">
-            <Radio className="w-7 h-7 animate-pulse" />
-          </div>
+          <AuraAnimation className="mx-auto size-14 mb-3" />
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center justify-center gap-2">
             AuraCloud
           </h1>

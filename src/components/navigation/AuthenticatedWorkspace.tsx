@@ -52,7 +52,7 @@ export function AuthenticatedWorkspace({ library, playback, mutations, auth, ui,
         onOpenUpload={() => setUploadOpen(true)} stats={stats} currentUser={auth.user} isOfflineMode={isServerOnline === false} />
       <main className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#09090b]">
         <WorkspaceHeader activeTab={activeTab} isServerOnline={isServerOnline} currentUser={auth.user}
-          onLogout={auth.onLogout} onLogin={() => auth.setLoginOpen(true)} onOpenUpload={() => setUploadOpen(true)} />
+          onLogout={auth.onLogout} onLogin={() => auth.setLoginOpen(true)} />
         <LibraryContent activeTab={activeTab} tracks={visibleTracks} favoriteTracks={favoriteTracks}
           currentTrack={currentTrack} isPlaying={isPlaying} playlists={playlists} currentUser={auth.user}
           stats={stats} authToken={auth.token} selectedPlaylistId={selectedPlaylistId}

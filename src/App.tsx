@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { PublicShareView } from './components/sharing/PublicShareView';
 import { InviteRegisterView } from './components/auth/InviteRegisterView';
 import { PasswordResetView } from './components/auth/PasswordResetView';
@@ -13,9 +13,9 @@ import { clearOfflinePlaylists, clearOfflineTracks } from './offlineLibrary';
 
 export default function App() {
   // Check if opened via URL params (?share=TOKEN or ?invite=TOKEN or ?reset=TOKEN)
-  const [shareToken, setShareToken] = useState<string | null>(null);
-  const [inviteToken, setInviteToken] = useState<string | null>(null);
-  const [resetToken, setResetToken] = useState<string | null>(null);
+  const [shareToken, setShareToken] = useState<string | null>(() => new URLSearchParams(window.location.search).get('share'));
+  const [inviteToken, setInviteToken] = useState<string | null>(() => new URLSearchParams(window.location.search).get('invite'));
+  const [resetToken, setResetToken] = useState<string | null>(() => new URLSearchParams(window.location.search).get('reset'));
 
   const { authToken, setAuthToken, currentUser, setCurrentUser, isAuthChecking } = useAuthSession();
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -79,10 +79,10 @@ export default function App() {
   // Toast notification
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
-  };
+  }, []);
   const mutations = useLibraryMutations({ authToken, currentUser, library, playback, showToast });
   const { downloadProgress, handleDownloadOffline, handleRemoveOffline, handleTrackUploaded,
     handleTrackIngested, handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,

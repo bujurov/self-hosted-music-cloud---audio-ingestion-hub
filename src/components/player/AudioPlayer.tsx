@@ -1,7 +1,6 @@
 import React from 'react';
 import { useAudioPlayerState } from '../../hooks/useAudioPlayerState';
-import { DotLottieReact, setWasmUrl } from '@lottiefiles/dotlottie-react';
-import wasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm?url';
+import { AuraAnimation } from '../common/AuraAnimation';
 import {
   Play,
   Pause,
@@ -18,21 +17,8 @@ import {
 } from 'lucide-react';
 import { Track } from '../../types';
 
-setWasmUrl(wasmUrl);
-
 function AuraCloud({ isPlaying }: { isPlaying: boolean }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none size-14 shrink-0"
-    >
-      <DotLottieReact
-        src={isPlaying ? '/AuraCloud.json' : '/AuraCloud-idle.json'}
-        autoplay
-        loop
-      />
-    </div>
-  );
+  return <AuraAnimation className="size-14" src={isPlaying ? '/AuraCloud.json' : '/AuraCloud-idle.json'} />;
 }
 
 interface AudioPlayerProps {

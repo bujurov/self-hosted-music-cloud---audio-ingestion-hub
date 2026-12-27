@@ -42,7 +42,7 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
         name: albumKey,
         artist: track.artist,
         coverUrl: isOfflineMode
-          ? offlineCoverUrls[track.id] || '/icons/pwa-192.svg'
+          ? offlineCoverUrls[track.id] || '/icons/AuraCloud.svg'
           : track.coverUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
         year: track.year,
         tracks: [],

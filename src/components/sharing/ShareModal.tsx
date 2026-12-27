@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Share2,
   X,
@@ -22,6 +22,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, target 
   const [copied, setCopied] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [createdShare, setCreatedShare] = useState<any>(null);
+
+  useEffect(() => {
+    if (!isOpen || !target) return;
+    setShareUrl('');
+    setCreatedShare(null);
+    setCopied(false);
+  }, [isOpen, target?.type, target?.item.id]);
 
   if (!isOpen || !target) return null;
 

@@ -55,7 +55,7 @@ export function LibraryContent(props: LibraryContentProps) {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto px-8 py-6 pb-36">
+    <div className={`flex-1 min-h-0 px-8 py-6 pb-36 ${activeTab === 'tracks' || activeTab === 'favorites' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'}`}>
       {activeTab === 'tracks' && <TrackListTable {...trackTableProps} tracks={tracks} onPlayTrack={(track) => onPlayTrack(track, tracks)} />}
       {activeTab === 'albums' && <AlbumsView tracks={tracks} onPlayTrack={onPlayTrack} currentTrack={currentTrack} isPlaying={isPlaying} offlineCoverUrls={offlineCoverUrls} isOfflineMode={isOfflineMode} />}
       {activeTab === 'artists' && <ArtistsView tracks={tracks} onPlayTrack={onPlayTrack} currentTrack={currentTrack} isPlaying={isPlaying} />}
@@ -65,7 +65,7 @@ export function LibraryContent(props: LibraryContentProps) {
         currentTrack={currentTrack} isPlaying={isPlaying} isOfflineMode={isOfflineMode} offlineCoverUrls={offlineCoverUrls} />}
       {activeTab === 'favorites' && <TrackListTable {...trackTableProps} title="Favorites" tracks={favoriteTracks} onPlayTrack={(track) => onPlayTrack(track, favoriteTracks)} />}
       {activeTab === 'extension' && <ExtensionHub onTrackIngested={onTrackIngested} />}
-      {activeTab === 'shares' && <SharedLinksView />}
+      {activeTab === 'shares' && <SharedLinksView authToken={authToken} showToast={showToast} />}
       {activeTab === 'settings' && <StorageSettings stats={stats} />}
       {activeTab === 'admin' && <AdminDashboardView authToken={authToken || ''} currentUser={currentUser} showToast={showToast} />}
     </div>

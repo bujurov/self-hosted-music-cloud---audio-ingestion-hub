@@ -69,7 +69,7 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
   const mp3Count = tracks.filter((t) => t.format === 'mp3' || t.format === 'm4a').length;
 
   return (
-    <div className="space-y-6">
+    <div className="flex h-full min-h-0 flex-col gap-6">
       {/* Title & Format metrics header matching design */}
       <div className="flex items-baseline justify-between">
         <div>
@@ -94,17 +94,15 @@ export const TrackListTable: React.FC<TrackListTableProps> = ({
         onlyMine={onlyMine} currentUser={currentUser} onSearchChange={setSearchQuery}
         onFormatChange={setSelectedFormat} onSourceChange={setSelectedSource} onOnlyMineChange={setOnlyMine} />
       {/* Tracks Table */}
-      <div className="bg-[#09090b] border border-[#1e1e2e] rounded-xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
+      <div className="bg-[#09090b] border border-[#1e1e2e] rounded-xl overflow-hidden shadow-xl flex-1 min-h-0 flex flex-col">
+        <div className="track-table-scroll overflow-auto flex-1 min-h-0">
           <table className="w-full text-left border-collapse">
-            <thead>
+            <thead className="sticky top-0 z-10">
               <tr className="text-[11px] uppercase tracking-wider text-[#52525b] border-b border-[#1e1e2e] bg-[#09090b]">
                 <th className="pb-3 pt-3 px-4 font-medium w-12 text-center">#</th>
                 <th className="pb-3 pt-3 px-4 font-medium">Title</th>
                 <th className="pb-3 pt-3 px-4 font-medium">Artist</th>
                 <th className="pb-3 pt-3 px-4 font-medium hidden md:table-cell">Album</th>
-                <th className="pb-3 pt-3 px-4 font-medium hidden lg:table-cell">Source</th>
-                <th className="pb-3 pt-3 px-4 font-medium hidden sm:table-cell">Added by</th>
                 <th className="pb-3 pt-3 px-4 font-medium text-right hidden sm:table-cell">Bitrate</th>
                 <th className="pb-3 pt-3 px-4 font-medium text-right w-24">
                   <Clock className="w-3.5 h-3.5 inline mr-1" />

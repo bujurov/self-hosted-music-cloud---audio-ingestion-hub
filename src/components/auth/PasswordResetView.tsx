@@ -1,5 +1,6 @@
+import { AuraAnimation } from '../common/AuraAnimation';
 import React, { useState, useEffect } from 'react';
-import { KeyRound, Lock, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Lock, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
 
 interface PasswordResetViewProps {
   token: string;
@@ -88,9 +89,7 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
     <div className="min-h-screen bg-[#09090b] text-[#fafafa] flex items-center justify-center p-4 select-none relative overflow-hidden">
       <div className="w-full max-w-md bg-[#121216] border border-[#27272a] rounded-2xl p-6 sm:p-8 shadow-2xl relative z-10">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-12 h-12 bg-[#f27d26] rounded-xl flex items-center justify-center text-white shadow-lg mb-3">
-            <KeyRound className="w-6 h-6 stroke-[2.2]" />
-          </div>
+          <AuraAnimation className="size-12 mb-3" />
           <h1 className="text-xl font-bold tracking-tight text-white">Reset password</h1>
           <p className="text-xs text-[#a1a1aa] mt-1">AuraCloud Account Recovery</p>
         </div>

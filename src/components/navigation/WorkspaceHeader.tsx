@@ -7,7 +7,6 @@ interface WorkspaceHeaderProps {
   currentUser: User | null;
   onLogout: () => void;
   onLogin: () => void;
-  onOpenUpload: () => void;
 }
 
 const TAB_LABELS: Record<string, string> = {
@@ -17,7 +16,7 @@ const TAB_LABELS: Record<string, string> = {
   settings: 'System / Cloud Storage', admin: 'Administration / User Management',
 };
 
-export function WorkspaceHeader({ activeTab, isServerOnline, currentUser, onLogout, onLogin, onOpenUpload }: WorkspaceHeaderProps) {
+export function WorkspaceHeader({ activeTab, isServerOnline, currentUser, onLogout, onLogin }: WorkspaceHeaderProps) {
   return (
     <header className="h-16 border-b border-[#1e1e2e] px-8 flex items-center justify-between bg-[#09090b]/80 backdrop-blur-md sticky top-0 z-10 shrink-0">
       <span className="text-xs uppercase tracking-widest text-[#52525b] font-bold">
@@ -44,10 +43,6 @@ export function WorkspaceHeader({ activeTab, isServerOnline, currentUser, onLogo
             <LogIn className="w-3.5 h-3.5 text-[#f27d26]" /><span>Sign in</span>
           </button>
         )}
-        <button onClick={onOpenUpload} disabled={isServerOnline === false}
-          className="bg-[#f27d26] hover:bg-[#d96c1d] disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 rounded-md text-sm font-semibold text-white transition-colors shadow-sm cursor-pointer">
-          Upload Track
-        </button>
       </div>
     </header>
   );

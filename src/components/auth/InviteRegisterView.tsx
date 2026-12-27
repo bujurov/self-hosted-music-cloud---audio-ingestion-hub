@@ -1,5 +1,6 @@
+import { AuraAnimation } from '../common/AuraAnimation';
 import React, { useState, useEffect } from 'react';
-import { Radio, ShieldCheck, UserPlus, Lock, User, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, UserPlus, Lock, User, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { UserSummary } from '../../types';
 
 interface InviteRegisterViewProps {
@@ -106,14 +107,12 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
   return (
     <div className="min-h-screen bg-[#09090b] text-[#fafafa] flex items-center justify-center p-4 sm:p-6 select-none relative overflow-hidden">
       {/* Background aesthetic glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-[#f27d26]/10 blur-[120px] rounded-full pointer-events-none" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-125 h-75 bg-[#f27d26]/10 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="w-full max-w-md relative z-10 bg-[#121216] border border-[#27272a] rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
         {/* Brand Icon Header */}
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-12 h-12 bg-[#f27d26] rounded-xl flex items-center justify-center text-white shadow-lg mb-3">
-            <Radio className="w-6 h-6 stroke-[2.5]" />
-          </div>
+          <AuraAnimation className="size-12 mb-3" />
           <h1 className="text-xl font-bold tracking-tight text-white">
             AuraCloud Music Hub
           </h1>
@@ -152,7 +151,7 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
           <div>
             {/* Invite Banner */}
             <div className="mb-6 p-3.5 bg-[#18181b] border border-[#27272a] rounded-xl flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+              <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
               <div className="text-xs space-y-1 text-left">
                 <div className="font-semibold text-emerald-400 flex items-center gap-1.5">
                   Invitation verified
@@ -171,7 +170,7 @@ export const InviteRegisterView: React.FC<InviteRegisterViewProps> = ({
 
             {formError && (
               <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-400 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{formError}</span>
               </div>
             )}

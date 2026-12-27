@@ -1,3 +1,4 @@
+import { AuraAnimation } from '../common/AuraAnimation';
 import React, { useState } from 'react';
 import { X, Lock, User, AlertCircle, ShieldCheck, ArrowRight } from 'lucide-react';
 
@@ -59,9 +60,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         </button>
 
         <div className="flex items-center gap-3 mb-5">
-          <div className="w-10 h-10 rounded-xl bg-[#f27d26] flex items-center justify-center text-white shadow-md">
-            <Lock className="w-5 h-5 stroke-[2.2]" />
-          </div>
+          <AuraAnimation className="size-10" />
           <div>
             <h2 className="text-lg font-bold text-white">Sign in to AuraCloud</h2>
             <p className="text-xs text-[#a1a1aa]">Access your private music library</p>
@@ -70,7 +69,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
         {/* Protection Note */}
         <div className="mb-4 p-3 bg-[#18181b] rounded-xl border border-[#27272a] text-xs text-[#a1a1aa] flex items-start gap-2.5">
-          <ShieldCheck className="w-4 h-4 text-[#f27d26] flex-shrink-0 mt-0.5" />
+          <ShieldCheck className="w-4 h-4 text-[#f27d26] shrink-0 mt-0.5" />
           <div>
             <span className="text-white font-medium">Invitations required:</span> New users need an invitation link from an administrator.
           </div>
@@ -78,7 +77,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
         {error && (
           <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-400 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}

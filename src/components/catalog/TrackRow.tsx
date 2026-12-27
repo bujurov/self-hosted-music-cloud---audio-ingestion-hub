@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Play, Pause, MoreVertical, Share2, ListPlus, Trash2, Edit3, Download, Heart } from 'lucide-react';
+import React from 'react';
+import { Play, Pause, Heart } from 'lucide-react';
 import { Track, Playlist } from '../../types';
 import { TrackActionsMenu } from './TrackActionsMenu';
 interface TrackRowProps {
@@ -17,11 +17,6 @@ const formatDuration = (seconds: number) => {
   const minutes = Math.floor(seconds / 60); const remainder = Math.floor(seconds % 60);
   return `${minutes < 10 ? '0' : ''}${minutes}:${remainder < 10 ? '0' : ''}${remainder}`;
 };
-function SourceBadge({ source }: { source: Track['source'] }) {
-  const labels: Record<Track['source'], string> = { extension_yandex: 'Yandex', extension_vk: 'VKontakte', extension_spotify: 'Spotify', manual_upload: 'Upload', seed: 'Cloud' };
-  const color = source === 'extension_yandex' ? 'text-[#eab308] border-[#eab308]/30 bg-[#eab308]/10' : source === 'extension_vk' ? 'text-[#38bdf8] border-[#38bdf8]/30 bg-[#38bdf8]/10' : source === 'extension_spotify' ? 'text-[#22c55e] border-[#22c55e]/30 bg-[#22c55e]/10' : source === 'manual_upload' ? 'text-[#a1a1aa] border-[#27272a] bg-[#18181b]' : 'text-[#f27d26] border-[#f27d26]/30 bg-[#f27d26]/10';
-  return <span className={`text-[10px] font-bold uppercase tracking-wider border px-1.5 py-0.5 rounded ${color}`}>{labels[source]}</span>;
-}
 export function TrackRow({ track, index, isCurrent, isPlaying, isOfflineMode, offlineCoverUrl, isSavedOffline, downloadProgress, playlists, onPlayTrack, onTogglePlayPause, onToggleFavorite, onShareTrack, onRemoveOffline, onDownloadOffline, onAddToPlaylist, onEditTrack, onDeleteTrack }: TrackRowProps) {
   const isCurrentPlaying = isCurrent && isPlaying;        return (
                   <tr
@@ -32,41 +27,33 @@ export function TrackRow({ track, index, isCurrent, isPlaying, isOfflineMode, of
                     }`}
                   >
                     {/* Index or Play Button */}
-                    <td className="py-3 px-4 text-center relative font-mono text-xs text-[#52525b]">
-                      <span className={`${isCurrent ? 'hidden' : 'group-hover:hidden'}`}>
-                        {index + 1 < 10 ? `0${index + 1}` : index + 1}
-                      </span>
-
-                      {/* Playing soundwave animation if active */}
-                      {isCurrentPlaying && (
-                        <span className="flex items-end justify-center gap-0.5 h-3.5 group-hover:hidden">
-                          <span className="w-0.5 bg-[#f27d26] animate-pulse h-2" />
-                          <span className="w-0.5 bg-[#f27d26] animate-pulse h-3.5" />
-                          <span className="w-0.5 bg-[#f27d26] animate-pulse h-1.5" />
+                    <td className="py-3 px-4 text-center font-mono text-xs text-[#52525b]">
+                      <div className="relative mx-auto h-7 w-7">
+                        <span className={`absolute inset-0 flex items-center justify-center group-hover:opacity-0 ${isCurrentPlaying ? 'opacity-0' : ''}`}>
+                          {index + 1 < 10 ? `0${index + 1}` : index + 1}
                         </span>
-                      )}
 
-                      {/* Play / Pause button on hover */}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (isCurrent) {
-                            onTogglePlayPause();
-                          } else {
-                            onPlayTrack(track);
-                          }
-                        }}
-                        className={`p-1.5 rounded-full text-white hover:text-[#f27d26] hover:scale-110 transition-transform ${
-                          isCurrent ? 'block' : 'hidden group-hover:inline-block'
-                        }`}
-                        title={isCurrentPlaying ? 'Pause' : 'Play'}
-                      >
-                        {isCurrentPlaying ? (
-                          <Pause className="w-4 h-4 fill-current text-[#f27d26] hidden group-hover:inline-block" />
-                        ) : (
-                          <Play className="w-4 h-4 fill-current" />
+                        {isCurrentPlaying && (
+                          <span className="absolute inset-0 flex h-6 items-end justify-center gap-0.5 group-hover:opacity-0" aria-hidden="true">
+                            <span className="h-1.5 w-0.5 rounded-full bg-[#f27d26] animate-bounce [animation-delay:-0.3s]" />
+                            <span className="h-3.5 w-0.5 rounded-full bg-[#f27d26] animate-bounce [animation-delay:-0.15s]" />
+                            <span className="h-2.5 w-0.5 rounded-full bg-[#f27d26] animate-bounce" />
+                          </span>
                         )}
-                      </button>
+
+                        <button
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            if (isCurrent) onTogglePlayPause();
+                            else onPlayTrack(track);
+                          }}
+                          className="absolute inset-0 flex items-center justify-center rounded-full text-white opacity-0 transition-transform hover:scale-110 hover:text-[#f27d26] group-hover:opacity-100"
+                          title={isCurrentPlaying ? 'Pause' : 'Play'}
+                          aria-label={isCurrentPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
+                        >
+                          {isCurrentPlaying ? <Pause className="h-4 w-4 fill-current text-[#f27d26]" /> : <Play className="h-4 w-4 fill-current" />}
+                        </button>
+                      </div>
                     </td>
 
                     {/* Title & Cover Art */}
@@ -91,11 +78,6 @@ export function TrackRow({ track, index, isCurrent, isPlaying, isOfflineMode, of
                             >
                               {track.title}
                             </span>
-                            {track.source.startsWith('extension') && (
-                              <span className="text-[10px] text-[#f27d26] border border-[#f27d26]/30 px-1 rounded flex-shrink-0">
-                                Ingest
-                              </span>
-                            )}
                             {track.favorite && (
                               <Heart className="w-3.5 h-3.5 text-[#f27d26] fill-[#f27d26] flex-shrink-0" />
                             )}
@@ -112,33 +94,6 @@ export function TrackRow({ track, index, isCurrent, isPlaying, isOfflineMode, of
                     {/* Album */}
                     <td className="py-3 px-4 hidden md:table-cell text-xs text-[#a1a1aa] italic truncate max-w-[180px]">
                       {track.album || '—'}
-                    </td>
-
-                    {/* Ingestion Source */}
-                    <td className="py-3 px-4 hidden lg:table-cell">
-                      {<SourceBadge source={track.source} />}
-                    </td>
-
-                    {/* Uploader info */}
-                    <td className="py-3 px-4 hidden sm:table-cell">
-                      {track.uploader ? (
-                        <div className="flex items-center gap-2 max-w-[130px]" title={`@${track.uploader.username} (${track.uploader.role})`}>
-                          <img
-                            src={
-                              track.uploader.avatarUrl ||
-                              `https://api.dicebear.com/7.x/bottts/svg?seed=${track.uploader.username}`
-                            }
-                            alt={track.uploader.username}
-                            className="w-5 h-5 rounded-full bg-[#18181b] border border-[#27272a] object-cover flex-shrink-0"
-                            referrerPolicy="no-referrer"
-                          />
-                          <span className="text-xs text-[#a1a1aa] truncate font-medium">
-                            {track.uploader.displayName || track.uploader.username}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-[#52525b]">—</span>
-                      )}
                     </td>
 
                     {/* Quality / Bitrate */}

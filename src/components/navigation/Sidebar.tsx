@@ -1,3 +1,4 @@
+import { AuraAnimation } from '../common/AuraAnimation';
 import React from 'react';
 import {
   Music2,
@@ -10,7 +11,6 @@ import {
   Share2,
   Database,
   HardDrive,
-  Radio,
   Sparkles,
   ShieldCheck,
 } from 'lucide-react';
@@ -61,22 +61,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       id="app-sidebar"
-      className="w-64 bg-[#09090b] border-r border-[#1e1e2e] flex flex-col h-full select-none flex-shrink-0"
+      className="w-64 bg-[#09090b] border-r border-[#1e1e2e] flex flex-col h-[calc(100vh-6rem)] self-start select-none flex-shrink-0"
     >
       {/* Brand Header */}
       <div className="px-6 py-6 flex items-center justify-between border-b border-[#1e1e2e]">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-[#f27d26] rounded-lg flex items-center justify-center text-white shadow-sm flex-shrink-0">
-            <Radio className="w-4 h-4 stroke-[2.4]" />
-          </div>
+        <div className=" flex items-center gap-3">
+          <AuraAnimation className="size-14" />
           <div>
-            <h1 className="font-bold text-lg tracking-tight uppercase text-[#fafafa] leading-none">
+            <h1 className="relative font-bold text-lg tracking-tight uppercase text-[#fafafa] leading-none">
               AuraCloud
+              <div class="text-[10px] text-[#f27d26] absolute -right-6 -rotate-45">
+            + aura
+          </div>
             </h1>
             <span className="text-[10px] text-[#52525b] uppercase tracking-widest font-semibold">
               Music Hub
             </span>
+            
           </div>
+          
         </div>
       </div>
 
@@ -93,8 +96,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>}
 
       {/* Main Navigation */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-6">
-        <div>
+      <div className="flex-1 min-h-0 px-4 py-3 flex flex-col gap-6 overflow-hidden">
+        <div className="shrink-0">
           <div className="text-[10px] uppercase tracking-widest text-[#52525b] mb-2 px-2 font-semibold">
             Library
           </div>
@@ -119,7 +122,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         isActive ? 'text-[#f27d26]' : 'text-[#71717a]'
                       }`}
                     />
-                    <span>{item.label}</span>
+                    <span className="min-w-0 truncate">{item.id === 'admin' ? 'Access' : item.label}</span>
                   </div>
                   {item.highlight && (
                     <span className="text-[10px] text-[#f27d26] border border-[#f27d26]/30 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
@@ -138,12 +141,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* User Playlists quick list */}
-        <div>
+        <div className="flex min-h-0 flex-1 flex-col">
           <div className="text-[10px] uppercase tracking-widest text-[#52525b] mb-2 px-2 font-semibold flex items-center justify-between">
             <span>Playlists</span>
             <span className="text-[10px] text-[#52525b] font-mono">{playlists.length}</span>
           </div>
-          <div className="space-y-1">
+          <div className="min-h-0 flex-1 overflow-y-auto space-y-1 pr-1">
             {playlists.map((pl) => (
               <button
                 key={pl.id}

@@ -1,7 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import JSZip from 'jszip';
 
 export function generateExtensionFiles(serverUrl: string = '', defaultApiKey: string = '') {
+  const iconsDir = join(process.cwd(), process.env.NODE_ENV === 'production' ? 'dist' : 'public', 'icons');
+  const icon = { 128: 'AuraCloud-128.png' };
   const manifest = {
+    icons: icon,
+    web_accessible_resources: [{ resources: ['AuraCloud.svg'], matches: ['<all_urls>'] }],
     manifest_version: 3,
     name: 'AuraCloud Music Ingestion Hub',
     version: '1.4.0',
@@ -31,6 +37,7 @@ export function generateExtensionFiles(serverUrl: string = '', defaultApiKey: st
       '*://*/*',
     ],
     action: {
+      default_icon: icon,
       default_popup: 'popup.html',
       default_title: 'AuraCloud Music Ingester',
     },
@@ -1624,6 +1631,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const contentJs = `// AuraCloud Content Script (Isolated World)
 (function() {
   const host = window.location.hostname;
+  const brandIcon = '<img src="' + chrome.runtime.getURL('AuraCloud.svg') + '" alt="" width="20" height="20" style="display:block;pointer-events:none">';
 
   function detectCurrentTrack() {
     let track = {
@@ -2090,7 +2098,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       var btn = document.createElement('button');
       btn.className = 'auracloud-row-dl-btn';
       btn.setAttribute('title', 'Save “' + rowTitle + '” to AuraCloud');
-      btn.innerHTML = '☁️';
+      btn.innerHTML = brandIcon;
       btn.setAttribute('data-track-id', trackId);
 
       var targetCell = row.querySelector('div[data-encore-id="text"]:last-child') || row.lastElementChild;
@@ -2182,7 +2190,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
         setTimeout(function() {
           btn.classList.remove('success');
-          btn.innerHTML = '☁️';
+          btn.innerHTML = brandIcon;
         }, 5000);
       } else {
         btn.classList.add('error');
@@ -2199,7 +2207,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
         setTimeout(function() {
           btn.classList.remove('error');
-          btn.innerHTML = '☁️';
+          btn.innerHTML = brandIcon;
         }, 4000);
       }
     });
@@ -2223,7 +2231,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       var btn = document.createElement('button');
       btn.className = 'auracloud-row-dl-btn';
       btn.setAttribute('title', 'Save “' + (title || 'track') + '” to AuraCloud');
-      btn.innerHTML = '☁️';
+      btn.innerHTML = brandIcon;
 
       var actions = row.querySelector('.audio_row__actions, [class*="AudioRow__actions"]');
       if (actions) {
@@ -2304,7 +2312,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
         setTimeout(function() {
           btn.classList.remove('success');
-          btn.innerHTML = '☁️';
+          btn.innerHTML = brandIcon;
         }, 5000);
       } else {
         btn.classList.add('error');
@@ -2321,7 +2329,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
         setTimeout(function() {
           btn.classList.remove('error');
-          btn.innerHTML = '☁️';
+          btn.innerHTML = brandIcon;
         }, 4000);
       }
     });
@@ -2346,7 +2354,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     pill.id = 'auracloud-quick-pill';
     pill.innerHTML = \`
       <div class="auracloud-pill-inner">
-        <span class="auracloud-icon">☁️</span>
+        <span class="auracloud-icon">\${brandIcon}</span>
         <span class="auracloud-label">Save to AuraCloud</span>
       </div>
     \`;
@@ -2616,7 +2624,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   </style>
 </head>
 <body>
-  <h2>☁️ AuraCloud Ingester</h2>
+  <h2><img src="AuraCloud.svg" alt="" width="28" height="28" style="vertical-align:middle"> AuraCloud Ingester</h2>
   <div class="quality-badge">⚡ Full tracks at 320 kbps</div>
 
   <div style="background: #1e293b; padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #334155;">
@@ -2763,6 +2771,8 @@ Save tracks from supported music sites to your AuraCloud library.
     'popup.html': popupHtml,
     'popup.js': popupJs,
     'README.md': readme,
+    'AuraCloud.svg': readFileSync(join(iconsDir, 'AuraCloud.svg'), 'utf8'),
+    'AuraCloud-128.png': readFileSync(join(iconsDir, 'AuraCloud-128.png'), 'base64'),
   };
 }
 
@@ -2773,6 +2783,7 @@ export async function createExtensionZip(serverUrl: string = '', defaultApiKey: 
 
   for (const [filename, content] of Object.entries(files)) {
     zip.file(filename, content, {
+      base64: filename.endsWith('.png'),
       date: now,
       createFolders: true,
       unixPermissions: 0o644,

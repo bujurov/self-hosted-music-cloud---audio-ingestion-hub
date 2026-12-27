@@ -3,6 +3,14 @@ import JSZip from 'jszip';
 
 type CopyTarget = 'key' | 'url' | 'code';
 
+function extensionFileBlob(filename: string, content: string): Blob {
+  if (filename.endsWith('.png')) {
+    const bytes = Uint8Array.from(atob(content), char => char.charCodeAt(0));
+    return new Blob([bytes], { type: 'image/png' });
+  }
+  return new Blob([content], { type: filename.endsWith('.svg') ? 'image/svg+xml' : 'text/plain;charset=utf-8' });
+}
+
 export function useExtensionAssets() {
   const [apiKey, setApiKey] = useState('');
   const [serverUrl, setServerUrl] = useState('');
@@ -51,7 +59,7 @@ export function useExtensionAssets() {
     } catch (error) { console.error(error); }
   };
 
-  const getFiles = async () => {
+  const getFiles = async (): Promise<Record<string, string>> => {
     if (Object.keys(codeFiles).length > 0) return codeFiles;
     const response = await fetch('/api/v1/extension/files');
     const data = await response.json();
@@ -67,7 +75,7 @@ export function useExtensionAssets() {
       const zip = new JSZip();
       const now = new Date();
       for (const [filename, content] of Object.entries(files)) {
-        zip.file(filename, String(content), { date: now, createFolders: true, unixPermissions: 0o644, dosPermissions: 0x20 });
+        zip.file(filename, extensionFileBlob(filename, content), { date: now, createFolders: true, unixPermissions: 0o644, dosPermissions: 0x20 });
       }
       const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 }, platform: 'DOS' });
       if (blob.size < 500) throw new Error('The generated archive is empty.');
@@ -98,7 +106,7 @@ export function useExtensionAssets() {
       for (const [filename, content] of Object.entries(files)) {
         const file = await directory.getFileHandle(filename, { create: true });
         const writable = await file.createWritable();
-        await writable.write(content); await writable.close();
+        await writable.write(extensionFileBlob(filename, content)); await writable.close();
       }
       setFolderSuccessMsg(`Saved ${Object.keys(files).length} extension files. Select this folder in chrome://extensions.`);
       window.setTimeout(() => setFolderSuccessMsg(null), 8000);
@@ -111,7 +119,7 @@ export function useExtensionAssets() {
   };
 
   const handleDownloadSingleFile = (filename: string, content: string) => {
-    const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+    const url = URL.createObjectURL(extensionFileBlob(filename, content));
     const anchor = document.createElement('a');
     anchor.href = url; anchor.download = filename;
     document.body.appendChild(anchor); anchor.click(); anchor.remove();

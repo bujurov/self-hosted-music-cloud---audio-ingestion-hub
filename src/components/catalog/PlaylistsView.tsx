@@ -160,7 +160,7 @@ export const PlaylistsView: React.FC<PlaylistsViewProps> = ({
               <img
                 src={
                   (isOfflineMode
-                    ? offlineCoverUrls[tracks.find((track) => pl.trackIds.includes(track.id))?.id || ''] || '/icons/pwa-192.svg'
+                    ? offlineCoverUrls[tracks.find((track) => pl.trackIds.includes(track.id))?.id || ''] || '/icons/AuraCloud.svg'
                     : pl.coverUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80')
                 }
                 alt={pl.name}

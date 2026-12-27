@@ -1202,6 +1202,34 @@ async function startServer() {
     }
   });
 
+  app.get('/api/v1/shares', authMiddleware, async (req: Request, res: Response) => {
+    try {
+      const shares = await prisma.shareLink.findMany({
+        where: { createdById: req.user!.id },
+        orderBy: { createdAt: 'desc' },
+      });
+      res.json({ shares: shares.map((share) => ({
+        ...share,
+        expiresAt: share.expiresAt?.toISOString() ?? null,
+        createdAt: share.createdAt.toISOString(),
+      })) });
+    } catch {
+      res.status(500).json({ error: 'Could not load shared links' });
+    }
+  });
+
+  app.delete('/api/v1/shares/:id', authMiddleware, async (req: Request, res: Response) => {
+    try {
+      const result = await prisma.shareLink.deleteMany({
+        where: { id: req.params.id, createdById: req.user!.id },
+      });
+      if (!result.count) return res.status(404).json({ error: 'Share link not found' });
+      res.json({ success: true });
+    } catch {
+      res.status(500).json({ error: 'Could not revoke share link' });
+    }
+  });
+
   // Public Share Data Inspection
   app.get('/api/v1/share/:token', async (req: Request, res: Response) => {
     try {
@@ -1210,7 +1238,7 @@ async function startServer() {
         return res.status(404).json({ error: 'Share link not found or expired' });
       }
 
-      if (share.expiresAt && new Date(share.expiresAt).getTime() < Date.now()) {
+      if (!share.isPublic || (share.expiresAt && new Date(share.expiresAt).getTime() <= Date.now())) {
         return res.status(410).json({ error: 'Share link has expired' });
       }
 
@@ -1290,7 +1318,7 @@ async function startServer() {
     try {
       const share = await prisma.shareLink.findUnique({ where: { token: req.params.token } });
       if (!share) return res.status(404).send('Share link not found');
-      if (share.expiresAt && new Date(share.expiresAt).getTime() < Date.now()) {
+      if (!share.isPublic || (share.expiresAt && new Date(share.expiresAt).getTime() <= Date.now())) {
         return res.status(410).send('Share link expired');
       }
 
@@ -1298,6 +1326,11 @@ async function startServer() {
       if (share.type === 'playlist') {
         const subTrackId = req.query.trackId as string;
         if (!subTrackId) return res.status(400).send('trackId parameter required for playlist stream');
+        const playlistTrack = await prisma.playlistTrack.findUnique({
+          where: { playlistId_trackId: { playlistId: share.targetId, trackId: subTrackId } },
+          select: { trackId: true },
+        });
+        if (!playlistTrack) return res.status(404).send('Track is not part of this shared playlist');
         trackId = subTrackId;
       }
 
