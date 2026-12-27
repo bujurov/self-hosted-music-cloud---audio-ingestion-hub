@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useExtensionAssets } from '../../hooks/useExtensionAssets';
+import { useExtensionSimulator } from '../../hooks/useExtensionSimulator';
 import {
   Download,
   Key,
@@ -30,145 +31,16 @@ interface ExtensionHubProps {
 
 export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) => {
   const [activeTab, setActiveTab] = useState<'simulator' | 'guide' | 'code'>('simulator');
-  // Simulator state
-  const [simSource, setSimSource] = useState<'extension_yandex' | 'extension_vk' | 'extension_spotify'>('extension_yandex');
-  const [simTitle, setSimTitle] = useState('Звёзды (Stars) - Radio Edit');
-  const [simArtist, setSimArtist] = useState('Дельфин (Dolphin)');
-  const [simAlbum, setSimAlbum] = useState('Звезда (The Star)');
-  const [simDuration, setSimDuration] = useState(195);
-  const [simCover, setSimCover] = useState('https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=600&auto=format&fit=crop&q=80');
-  const [simIncludeAudio, setSimIncludeAudio] = useState(true);
-  const [simLoading, setSimLoading] = useState(false);
-  const [simResponse, setSimResponse] = useState<any>(null);
-
-  // Helper to create test WAV base64 for simulator
-  const createSampleAudioBase64 = (seconds = 3): string => {
-    const sampleRate = 22050;
-    const numSamples = sampleRate * seconds;
-    const buffer = new ArrayBuffer(44 + numSamples * 2);
-    const view = new DataView(buffer);
-
-    const writeStr = (offset: number, str: string) => {
-      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-    };
-    writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + numSamples * 2, true);
-    writeStr(8, 'WAVE');
-    writeStr(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeStr(36, 'data');
-    view.setUint32(40, numSamples * 2, true);
-
-    let offset = 44;
-    for (let i = 0; i < numSamples; i++) {
-      const t = i / sampleRate;
-      const sample = Math.sin(2 * Math.PI * 440 * t) * Math.exp(-t * 0.5) * 0.25;
-      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
-      offset += 2;
-    }
-
-    let binary = '';
-    const bytes = new Uint8Array(buffer);
-    const len = bytes.byteLength;
-    const chunkSize = 0x8000;
-    for (let i = 0; i < len; i += chunkSize) {
-      binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, Math.min(i + chunkSize, len))));
-    }
-    return btoa(binary);
-  };
-
-  // Presets for quick testing
-  const presets = [
-    {
-      source: 'extension_yandex' as const,
-      title: "Кукла Колдуна (Sorcerer's Doll)",
-      artist: 'Король и Шут',
-      album: 'Акустический альбом',
-      duration: 215,
-      cover: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80',
-    },
-    {
-      source: 'extension_vk' as const,
-      title: 'Группа крови (Blood Type)',
-      artist: 'КИНО / Виктор Цой',
-      album: 'Группа крови (Remastered)',
-      duration: 285,
-      cover: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
-    },
-    {
-      source: 'extension_spotify' as const,
-      title: 'Midnight City',
-      artist: 'M83',
-      album: "Hurry Up, We're Dreaming",
-      duration: 243,
-      cover: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
-    },
-  ];
-
-  const applyPreset = (preset: typeof presets[0]) => {
-    setSimSource(preset.source);
-    setSimTitle(preset.title);
-    setSimArtist(preset.artist);
-    setSimAlbum(preset.album);
-    setSimDuration(preset.duration);
-    setSimCover(preset.cover);
-  };
-
   const assets = useExtensionAssets();
   const { apiKey, serverUrl, copiedKey, copiedUrl, copiedCode, codeFiles, selectedFile, setSelectedFile,
     isZipping, isSavingFolder, downloadSuccessMsg, folderSuccessMsg, errorMsg, handleCopy,
     handleGenerateNewKey, handleDownloadZipClient, handleSaveAsUnpackedFolder,
-    handleDownloadSingleFile, handleDownloadAllIndividualFiles } = assets;
-  const handleSimulateIngest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSimLoading(true);
-    setSimResponse(null);
-
-    try {
-      const payload: any = {
-        title: simTitle,
-        artist: simArtist,
-        album: simAlbum,
-        duration: simDuration,
-        coverUrl: simCover,
-        source: simSource,
-        sourceUrl: `https://${simSource.replace('extension_', '')}.com/track/stream`,
-        format: 'wav',
-        bitrate: 320,
-      };
-
-      if (simIncludeAudio) {
-        payload.audioBase64 = createSampleAudioBase64(3);
-      }
-
-      const res = await fetch('/api/v1/extension/ingest', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      setSimResponse(data);
-
-      if (data.success && data.track) {
-        onTrackIngested(data.track);
-      }
-    } catch (err: any) {
-      setSimResponse({ success: false, error: err.message });
-    } finally {
-      setSimLoading(false);
-    }
-  };
-
+    handleDownloadSingleFile, handleDownloadAllIndividualFiles } = assets;  const simulator = useExtensionSimulator(apiKey, onTrackIngested);
+  const { source: simSource, setSource: setSimSource, title: simTitle, setTitle: setSimTitle,
+    artist: simArtist, setArtist: setSimArtist, album: simAlbum, setAlbum: setSimAlbum,
+    duration: simDuration, setDuration: setSimDuration, cover: simCover, setCover: setSimCover,
+    includeAudio: simIncludeAudio, setIncludeAudio: setSimIncludeAudio, isLoading: simLoading,
+    response: simResponse, presets, applyPreset, submit: handleSimulateIngest } = simulator;
   return (
     <div className="space-y-6 max-w-5xl">
       {/* Header Banner */}
