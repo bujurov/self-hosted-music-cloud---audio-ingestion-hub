@@ -15,6 +15,7 @@ import { Track, Playlist, User } from './types';
 import { usePlaybackController } from './hooks/usePlaybackController';
 import { useLibraryData } from './hooks/useLibraryData';
 import { useLibraryMutations } from './hooks/useLibraryMutations';
+import { useAuthSession } from './hooks/useAuthSession';
 import { clearOfflinePlaylists, clearOfflineTracks } from './offlineLibrary';
 import { LogIn, LogOut } from 'lucide-react';
 
@@ -24,66 +25,8 @@ export default function App() {
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [resetToken, setResetToken] = useState<string | null>(null);
 
-  // Authentication state
-  const [authToken, setAuthToken] = useState<string | null>(() => localStorage.getItem('auracloud_token'));
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isAuthChecking, setIsAuthChecking] = useState<boolean>(() => !!localStorage.getItem('auracloud_token'));
-  const [isLoginOpen, setIsLoginOpen] = useState<boolean>(false);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const share = params.get('share');
-    if (share) setShareToken(share);
-
-    const invite = params.get('invite');
-    if (invite) setInviteToken(invite);
-
-    const reset = params.get('reset');
-    if (reset) setResetToken(reset);
-  }, []);
-
-  useEffect(() => {
-    if (authToken) {
-      fetchCurrentUser(authToken);
-    } else {
-      setIsAuthChecking(false);
-    }
-  }, [authToken]);
-
-  const fetchCurrentUser = async (token: string) => {
-    try {
-      const res = await fetch('/api/v1/auth/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCurrentUser(data.user);
-        localStorage.setItem('auracloud_user', JSON.stringify(data.user));
-      } else {
-        localStorage.removeItem('auracloud_token');
-        setAuthToken(null);
-        setCurrentUser(null);
-      }
-    } catch {
-      const cachedUser = localStorage.getItem('auracloud_user');
-      if (cachedUser) {
-        try {
-          setCurrentUser(JSON.parse(cachedUser) as User);
-        } catch {
-          localStorage.removeItem('auracloud_user');
-          localStorage.removeItem('auracloud_token');
-          setAuthToken(null);
-          setCurrentUser(null);
-        }
-      } else {
-        localStorage.removeItem('auracloud_token');
-        setAuthToken(null);
-        setCurrentUser(null);
-      }
-    } finally {
-      setIsAuthChecking(false);
-    }
-  };
+  const { authToken, setAuthToken, currentUser, setCurrentUser, isAuthChecking } = useAuthSession();
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   const handleLoginSuccess = (token: string, user: any) => {
     localStorage.setItem('auracloud_token', token);
