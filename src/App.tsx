@@ -1,24 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Sidebar } from './components/navigation/Sidebar';
-import { LibraryContent } from './components/navigation/LibraryContent';
-import { WorkspaceHeader } from './components/navigation/WorkspaceHeader';
-import { AudioPlayer } from './components/player/AudioPlayer';
-import { UploadModal } from './components/ingestion/UploadModal';
-import { ShareModal } from './components/sharing/ShareModal';
 import { PublicShareView } from './components/sharing/PublicShareView';
-import { MetadataEditModal } from './components/catalog/MetadataEditModal';
-import { QueueDrawer } from './components/player/QueueDrawer';
 import { InviteRegisterView } from './components/auth/InviteRegisterView';
 import { PasswordResetView } from './components/auth/PasswordResetView';
-import { LoginModal } from './components/auth/LoginModal';
 import { PrivateLoginView } from './components/auth/PrivateLoginView';
+import { AuthenticatedWorkspace } from './components/navigation/AuthenticatedWorkspace';
 import { Track, Playlist, User } from './types';
 import { usePlaybackController } from './hooks/usePlaybackController';
 import { useLibraryData } from './hooks/useLibraryData';
 import { useLibraryMutations } from './hooks/useLibraryMutations';
 import { useAuthSession } from './hooks/useAuthSession';
 import { clearOfflinePlaylists, clearOfflineTracks } from './offlineLibrary';
-import { LogIn, LogOut } from 'lucide-react';
 
 export default function App() {
   // Check if opened via URL params (?share=TOKEN or ?invite=TOKEN or ?reset=TOKEN)
@@ -29,7 +20,7 @@ export default function App() {
   const { authToken, setAuthToken, currentUser, setCurrentUser, isAuthChecking } = useAuthSession();
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
-  const handleLoginSuccess = (token: string, user: any) => {
+  const handleLoginSuccess = (token: string, user: User) => {
     localStorage.setItem('auracloud_token', token);
     localStorage.setItem('auracloud_user', JSON.stringify(user));
     setAuthToken(token);
@@ -171,127 +162,11 @@ export default function App() {
     return <PrivateLoginView onLoginSuccess={handleLoginSuccess} />;
   }
 
-  const visibleTracks = isServerOnline === false
-    ? offlineTracks.map((saved) => saved.track)
-    : tracks;
-  const favoriteTracks = visibleTracks.filter((track) => track.favorite);
-
-  return (
-    <div className="flex h-screen bg-[#09090b] text-[#fafafa] font-sans overflow-hidden select-none">
-      {/* Toast Notification matching design notification card */}
-      {toastMessage && (
-        <div className="fixed top-20 right-8 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-[#18181b] border border-[#27272a] shadow-2xl ring-1 ring-[#f27d26]/30 text-xs font-semibold text-white animate-fade-in backdrop-blur-md">
-          <div className="w-2 h-2 rounded-full bg-[#f27d26] animate-pulse shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* Main Left Sidebar */}
-      <Sidebar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        playlists={playlists}
-        onSelectPlaylist={(plId) => {
-          setSelectedPlaylistId(plId);
-          setActiveTab('playlists');
-        }}
-        onOpenUpload={() => setIsUploadOpen(true)}
-        stats={stats}
-        currentUser={currentUser}
-        isOfflineMode={isServerOnline === false}
-      />
-
-      {/* Main Content Area with sticky header matching Design HTML */}
-      <main className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#09090b]">
-        {/* Sticky Header */}
-        <WorkspaceHeader activeTab={activeTab} isServerOnline={isServerOnline} currentUser={currentUser} onLogout={handleLogout} onLogin={() => setIsLoginOpen(true)} onOpenUpload={() => setIsUploadOpen(true)} />
-
-        <LibraryContent activeTab={activeTab} tracks={visibleTracks} favoriteTracks={favoriteTracks}
-          currentTrack={currentTrack} isPlaying={isPlaying} playlists={playlists} currentUser={currentUser}
-          stats={stats} authToken={authToken} selectedPlaylistId={selectedPlaylistId}
-          offlineTrackIds={new Set(offlineTracks.map((item) => item.track.id))} downloadProgress={downloadProgress}
-          isOfflineMode={isServerOnline === false} offlineCoverUrls={offlineCoverUrls}
-          onPlayTrack={handlePlayTrack} onTogglePlayPause={handleTogglePlayPause}
-          onShareTrack={(track) => setShareModalTarget({ type: 'track', item: track })}
-          onEditTrack={setEditingTrack} onDeleteTrack={handleDeleteTrack} onAddToPlaylist={handleAddToPlaylist}
-          onToggleFavorite={handleToggleFavorite} onDownloadOffline={handleDownloadOffline}
-          onRemoveOffline={handleRemoveOffline} onSelectPlaylist={setSelectedPlaylistId}
-          onCreatePlaylist={handleCreatePlaylist} onDeletePlaylist={handleDeletePlaylist}
-          onRemoveTrackFromPlaylist={handleRemoveTrackFromPlaylist}
-          onSharePlaylist={(playlist) => setShareModalTarget({ type: 'playlist', item: playlist })}
-          onTrackIngested={handleTrackIngested} showToast={showToast} />      </main>
-
-      {/* Persistent Bottom Audio Player with Range Streaming */}
-      <AudioPlayer
-        currentTrack={currentTrack}
-        isPlaying={isPlaying}
-        onPlayPause={handleTogglePlayPause}
-        onNext={handleNext}
-        onPrev={handlePrev}
-        onTrackEnd={handleTrackEnd}
-        queue={queue}
-        onOpenQueue={() => setIsQueueOpen(!isQueueOpen)}
-        onShare={(track) => setShareModalTarget({ type: 'track', item: track })}
-        isShuffle={isShuffle}
-        onToggleShuffle={() => setIsShuffle(!isShuffle)}
-        repeatMode={repeatMode}
-        onCycleRepeat={handleCycleRepeat}
-        authToken={authToken}
-        localAudioUrl={localAudioUrl}
-      />
-
-      {/* Queue Drawer */}
-      <QueueDrawer
-        isOpen={isQueueOpen}
-        onClose={() => setIsQueueOpen(false)}
-        queue={queue}
-        currentTrack={currentTrack}
-        onPlayTrack={(track) => {
-          setCurrentTrack(track);
-          setIsPlaying(true);
-        }}
-        onRemoveFromQueue={(idx) => {
-          const newQ = [...queue];
-          newQ.splice(idx, 1);
-          setQueue(newQ);
-        }}
-        onClearQueue={() => setQueue([])}
-      />
-
-      {/* Manual Upload Modal */}
-      <UploadModal
-        isOpen={isUploadOpen}
-        onClose={() => setIsUploadOpen(false)}
-        onTrackUploaded={handleTrackUploaded}
-      />
-
-      {/* Share Modal */}
-      <ShareModal
-        isOpen={!!shareModalTarget}
-        onClose={() => setShareModalTarget(null)}
-        target={shareModalTarget}
-      />
-
-      {/* Metadata Edit Modal */}
-      <MetadataEditModal
-        isOpen={!!editingTrack}
-        track={editingTrack}
-        onClose={() => setEditingTrack(null)}
-        onSave={(updated) => {
-          setTracks(tracks.map((t) => (t.id === updated.id ? updated : t)));
-          if (currentTrack?.id === updated.id) {
-            setCurrentTrack(updated);
-          }
-          showToast(`Updated tags for "${updated.title}"`);
-        }}
-      />
-
-      {/* User Login Modal */}
-      <LoginModal
-        isOpen={isLoginOpen}
-        onClose={() => setIsLoginOpen(false)}
-        onLoginSuccess={handleLoginSuccess}
-      />
-    </div>
-  );
+  return <AuthenticatedWorkspace library={library} playback={playback} mutations={mutations}
+    auth={{ token: authToken, user: currentUser, isLoginOpen, setLoginOpen: setIsLoginOpen,
+      onLoginSuccess: handleLoginSuccess, onLogout: handleLogout }}
+    ui={{ activeTab, setActiveTab, selectedPlaylistId, setSelectedPlaylistId, isUploadOpen,
+      setUploadOpen: setIsUploadOpen, isQueueOpen, setQueueOpen: setIsQueueOpen,
+      shareModalTarget, setShareModalTarget, editingTrack, setEditingTrack }}
+    toast={{ message: toastMessage, show: showToast }} />;
 }
