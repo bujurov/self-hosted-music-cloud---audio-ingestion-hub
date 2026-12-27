@@ -19,6 +19,7 @@ import { PasswordResetView } from './components/auth/PasswordResetView';
 import { LoginModal } from './components/auth/LoginModal';
 import { PrivateLoginView } from './components/auth/PrivateLoginView';
 import { Track, Playlist, ServerStats, User } from './types';
+import { usePlaybackController } from './hooks/usePlaybackController';
 import {
   clearOfflinePlaylists,
   clearOfflineTracks,
@@ -125,7 +126,6 @@ export default function App() {
       void clearOfflinePlaylists(currentUser.id).catch(console.error);
     }
     setOfflineTracks([]);
-    setLocalAudioUrl(null);
     localStorage.removeItem('auracloud_token');
     localStorage.removeItem('auracloud_user');
     setAuthToken(null);
@@ -133,9 +133,7 @@ export default function App() {
     setTracks([]);
     setPlaylists([]);
     setStats(null);
-    setCurrentTrack(null);
-    setIsPlaying(false);
-    setQueue([]);
+    playback.resetPlayback();
     if (activeTab === 'admin') {
       setActiveTab('tracks');
     }
@@ -150,44 +148,15 @@ export default function App() {
   const [stats, setStats] = useState<ServerStats | null>(null);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
 
-  // Playback state
-  const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [offlineTracks, setOfflineTracks] = useState<OfflineTrack[]>([]);
   const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
-  const [localAudioUrl, setLocalAudioUrl] = useState<string | null>(null);
-  const [offlineCoverUrls, setOfflineCoverUrls] = useState<Record<string, string>>({});
-  const [queue, setQueue] = useState<Track[]>([]);
-  const [isShuffle, setIsShuffle] = useState<boolean>(false);
-  const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off');
-
-  useEffect(() => {
-    const next: Record<string, string> = {};
-    offlineTracks.forEach((saved) => {
-      if (saved.cover) next[saved.track.id] = URL.createObjectURL(saved.cover);
-    });
-    setOfflineCoverUrls(next);
-    return () => Object.values(next).forEach((url) => URL.revokeObjectURL(url));
-  }, [offlineTracks]);
-
-  useEffect(() => {
-    if (isServerOnline === false) {
-      setQueue(offlineTracks.map((item) => item.track));
-      if (currentTrack) {
-        const saved = offlineTracks.find((item) => item.track.id === currentTrack.id);
-        if (saved) setLocalAudioUrl(URL.createObjectURL(saved.audio));
-        else {
-          setLocalAudioUrl(null);
-          setCurrentTrack(null);
-          setIsPlaying(false);
-        }
-      } else {
-        setLocalAudioUrl(null);
-      }
-    } else {
-      setLocalAudioUrl(null);
-    }
-  }, [currentTrack?.id, isServerOnline, offlineTracks]);
+  const playback = usePlaybackController({ tracks, offlineTracks, isServerOnline });
+  const {
+    currentTrack, setCurrentTrack, isPlaying, setIsPlaying, queue, setQueue,
+    isShuffle, setIsShuffle, repeatMode, localAudioUrl, offlineCoverUrls,
+    handlePlayTrack, handleTogglePlayPause, handleNext, handlePrev,
+    handleTrackEnd, handleCycleRepeat,
+  } = playback;
 
   useEffect(() => {
     if (isServerOnline === false && !['tracks', 'albums', 'playlists', 'favorites'].includes(activeTab)) {
@@ -292,7 +261,6 @@ export default function App() {
     if (!currentUser) return;
     await deleteOfflineTrack(currentUser.id, track.id);
     setOfflineTracks((current) => current.filter((item) => item.track.id !== track.id));
-    if (currentTrack?.id === track.id) setLocalAudioUrl(null);
   };
 
   const fetchTracks = async (token?: string) => {
@@ -383,71 +351,6 @@ export default function App() {
     } catch (e) {
       console.error(e);
     }
-  };
-
-  // Playback handlers
-  const handlePlayTrack = (track: Track, newQueue?: Track[]) => {
-    setCurrentTrack(track);
-    setIsPlaying(true);
-    if (newQueue && newQueue.length > 0) {
-      setQueue(newQueue);
-    } else if (!queue.some((t) => t.id === track.id)) {
-      setQueue([track, ...queue]);
-    }
-  };
-
-  const handleTogglePlayPause = () => {
-    const playableTracks = isServerOnline === false ? offlineTracks.map((item) => item.track) : tracks;
-    if (!currentTrack && playableTracks.length > 0) {
-      handlePlayTrack(playableTracks[0], playableTracks);
-      return;
-    }
-    setIsPlaying(!isPlaying);
-  };
-
-  const handleNext = () => {
-    if (!currentTrack || queue.length === 0) return;
-
-    if (isShuffle) {
-      const remaining = queue.filter((t) => t.id !== currentTrack.id);
-      if (remaining.length > 0) {
-        const randomTrack = remaining[Math.floor(Math.random() * remaining.length)];
-        setCurrentTrack(randomTrack);
-        setIsPlaying(true);
-      }
-      return;
-    }
-
-    const currentIndex = queue.findIndex((t) => t.id === currentTrack.id);
-    if (currentIndex !== -1 && currentIndex < queue.length - 1) {
-      setCurrentTrack(queue[currentIndex + 1]);
-      setIsPlaying(true);
-    } else if (repeatMode === 'all' && queue.length > 0) {
-      setCurrentTrack(queue[0]);
-      setIsPlaying(true);
-    }
-  };
-
-  const handlePrev = () => {
-    if (!currentTrack || queue.length === 0) return;
-    const currentIndex = queue.findIndex((t) => t.id === currentTrack.id);
-    if (currentIndex > 0) {
-      setCurrentTrack(queue[currentIndex - 1]);
-      setIsPlaying(true);
-    } else if (repeatMode === 'all' && queue.length > 0) {
-      setCurrentTrack(queue[queue.length - 1]);
-      setIsPlaying(true);
-    }
-  };
-
-  const handleTrackEnd = () => {
-    handleNext();
-  };
-
-  const handleCycleRepeat = () => {
-    if (repeatMode === 'off') setRepeatMode('all');
-    else if (repeatMode === 'all') setRepeatMode('one');
-    else setRepeatMode('off');
   };
 
   // Database operations
