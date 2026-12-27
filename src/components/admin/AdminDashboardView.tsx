@@ -24,7 +24,7 @@ import { User, InviteToken } from '../../types';
 
 interface AdminDashboardViewProps {
   authToken: string;
-  currentUser: any;
+  currentUser: User | null;
   showToast: (msg: string) => void;
 }
 

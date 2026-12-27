@@ -14,7 +14,7 @@ import {
   Sparkles,
   ShieldCheck,
 } from 'lucide-react';
-import { Playlist, ServerStats } from '../../types';
+import { Playlist, ServerStats, User } from '../../types';
 
 interface SidebarProps {
   activeTab: string;
@@ -23,7 +23,7 @@ interface SidebarProps {
   onSelectPlaylist: (playlistId: string) => void;
   onOpenUpload: () => void;
   stats: ServerStats | null;
-  currentUser?: any;
+  currentUser?: User | null;
   isOfflineMode?: boolean;
 }
 

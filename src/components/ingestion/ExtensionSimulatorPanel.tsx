@@ -4,7 +4,7 @@ import { Terminal, RefreshCw, Send, Radio, Info, CheckCircle2 } from 'lucide-rea
 interface ExtensionSimulatorPanelProps {
   activeTab: 'simulator' | 'guide' | 'code'; simSource: 'extension_yandex' | 'extension_vk' | 'extension_spotify';
   simTitle: string; simArtist: string; simAlbum: string; simDuration: number; simCover: string;
-  simIncludeAudio: boolean; simLoading: boolean; simResponse: any;
+  simIncludeAudio: boolean; simLoading: boolean; simResponse: unknown;
   presets: Array<{ source: 'extension_yandex' | 'extension_vk' | 'extension_spotify'; title: string; artist: string; album: string; duration: number; cover: string }>;
   applyPreset: (preset: ExtensionSimulatorPanelProps['presets'][number]) => void;
   onTitleChange: (value: string) => void; onArtistChange: (value: string) => void; onAlbumChange: (value: string) => void;
