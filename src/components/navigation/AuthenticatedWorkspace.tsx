@@ -38,7 +38,7 @@ export function AuthenticatedWorkspace({ library, playback, mutations, auth, ui,
     repeatMode, localAudioUrl, offlineCoverUrls, handlePlayTrack, handleTogglePlayPause, handleNext,
     handlePrev, handleTrackEnd, handleCycleRepeat } = playback;
   const { downloadProgress, handleDownloadOffline, handleRemoveOffline, handleTrackUploaded,
-    handleTrackIngested, handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,
+    handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,
     handleDeletePlaylist, handleAddToPlaylist, handleRemoveTrackFromPlaylist, handleUpdatePlaylistCover } = mutations;
   const { activeTab, setActiveTab, selectedPlaylistId, setSelectedPlaylistId, isUploadOpen,
     setUploadOpen, isQueueOpen, setQueueOpen, shareModalTarget, setShareModalTarget,
@@ -72,7 +72,7 @@ export function AuthenticatedWorkspace({ library, playback, mutations, auth, ui,
           onRemoveTrackFromPlaylist={handleRemoveTrackFromPlaylist}
           onUpdatePlaylistCover={handleUpdatePlaylistCover}
           onSharePlaylist={(playlist) => setShareModalTarget({ type: 'playlist', item: playlist })}
-          onTrackIngested={handleTrackIngested} showToast={toast.show} />
+          showToast={toast.show} />
       </main>
       <AudioPlayer currentTrack={currentTrack} isPlaying={isPlaying} onPlayPause={handleTogglePlayPause}
         onNext={handleNext} onPrev={handlePrev} onTrackEnd={handleTrackEnd} queue={queue}

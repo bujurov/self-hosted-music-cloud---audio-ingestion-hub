@@ -1,6 +1,6 @@
 import { Info } from 'lucide-react';
 
-interface ExtensionGuidePanelProps { activeTab: 'simulator' | 'guide' | 'code' }
+interface ExtensionGuidePanelProps { activeTab: 'guide' | 'code' }
 
 export function ExtensionGuidePanel({ activeTab }: ExtensionGuidePanelProps) {
   if (activeTab !== 'guide') return null;

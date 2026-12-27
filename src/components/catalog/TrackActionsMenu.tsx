@@ -14,7 +14,7 @@ interface TrackActionsMenuProps {
 
 const SOURCE_LABELS: Record<Track['source'], string> = {
   extension_yandex: 'Yandex', extension_vk: 'VKontakte', extension_spotify: 'Spotify',
-  extension_youtube_music: 'YouTube Music', manual_upload: 'Upload', seed: 'Cloud',
+  extension_youtube_music: 'YouTube Music', manual_upload: 'Upload',
 };
 
 const menuItemClass = 'w-full px-3 py-2 text-left hover:bg-[#27272a] hover:text-white flex items-center gap-2';

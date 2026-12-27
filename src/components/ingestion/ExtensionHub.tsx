@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import { useExtensionAssets } from '../../hooks/useExtensionAssets';
-import { useExtensionSimulator } from '../../hooks/useExtensionSimulator';
 import {
   Download,
   Key,
   Copy,
   Check,
-  Send,
-  Radio,
   FileCode,
   ShieldCheck,
   ExternalLink,
@@ -20,28 +17,17 @@ import {
   FileDown,
   Info,
 } from 'lucide-react';
-import { Track } from '../../types';
-import { ExtensionSimulatorPanel } from './ExtensionSimulatorPanel';
 import { ExtensionGuidePanel } from './ExtensionGuidePanel';
 import { ExtensionCodePanel } from './ExtensionCodePanel';
 import { Confirm } from '../common/Confirm';
 
-interface ExtensionHubProps {
-  onTrackIngested: (newTrack: Track) => void;
-}
-
-export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) => {
-  const [activeTab, setActiveTab] = useState<'simulator' | 'guide' | 'code'>('simulator');
+export const ExtensionHub: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<'guide' | 'code'>('guide');
   const assets = useExtensionAssets();
   const { apiKey, serverUrl, copiedKey, copiedUrl, copiedCode, codeFiles, selectedFile, setSelectedFile,
     isZipping, isSavingFolder, downloadSuccessMsg, folderSuccessMsg, errorMsg, noticeMsg, setNoticeMsg, handleCopy,
     handleGenerateNewKey, handleDownloadZipClient, handleSaveAsUnpackedFolder,
-    handleDownloadSingleFile, handleDownloadAllIndividualFiles } = assets;  const simulator = useExtensionSimulator(apiKey, onTrackIngested);
-  const { source: simSource, setSource: setSimSource, title: simTitle, setTitle: setSimTitle,
-    artist: simArtist, setArtist: setSimArtist, album: simAlbum, setAlbum: setSimAlbum,
-    duration: simDuration, setDuration: setSimDuration, cover: simCover, setCover: setSimCover,
-    includeAudio: simIncludeAudio, setIncludeAudio: setSimIncludeAudio, isLoading: simLoading,
-    response: simResponse, presets, applyPreset, submit: handleSimulateIngest } = simulator;
+    handleDownloadSingleFile, handleDownloadAllIndividualFiles } = assets;
   return (
     <div className="space-y-6 max-w-5xl">
       {/* Header Banner */}
@@ -202,23 +188,10 @@ export const ExtensionHub: React.FC<ExtensionHubProps> = ({ onTrackIngested }) =
           <FileCode className="w-3.5 h-3.5 text-[#f27d26]" />
           Extension files ({Object.keys(codeFiles).length})
         </button>
-        <button
-          onClick={() => setActiveTab('simulator')}
-          className={`px-4 py-2 rounded-md text-xs font-semibold transition-colors flex items-center gap-2 ${
-            activeTab === 'simulator'
-              ? 'bg-[#27272a] text-[#fafafa]'
-              : 'text-[#a1a1aa] hover:text-[#fafafa]'
-          }`}
-        >
-          <Radio className="w-3.5 h-3.5 text-[#f27d26]" />
-          Ingestion simulator
-        </button>
       </div>
 
       <ExtensionGuidePanel activeTab={activeTab} />
       <ExtensionCodePanel activeTab={activeTab} codeFiles={codeFiles} selectedFile={selectedFile} copiedCode={copiedCode} onSelectFile={setSelectedFile} onCopyCode={(text) => handleCopy(text, 'code')} onDownloadFile={handleDownloadSingleFile} onDownloadAll={handleDownloadAllIndividualFiles} />
-      {/* Tab 3: Simulator */}
-      <ExtensionSimulatorPanel activeTab={activeTab} simSource={simSource} simTitle={simTitle} simArtist={simArtist} simAlbum={simAlbum} simDuration={simDuration} simCover={simCover} simIncludeAudio={simIncludeAudio} simLoading={simLoading} simResponse={simResponse} presets={presets} applyPreset={applyPreset} onSourceChange={setSimSource} onTitleChange={setSimTitle} onArtistChange={setSimArtist} onAlbumChange={setSimAlbum} onDurationChange={setSimDuration} onCoverChange={setSimCover} onIncludeAudioChange={setSimIncludeAudio} onSubmit={handleSimulateIngest} />
     </div>
   );
 };

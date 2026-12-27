@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { createWavBuffer } from './audioGenerator.ts';
 
 export interface DBTrack {
   id: string;
@@ -15,7 +14,7 @@ export interface DBTrack {
   size: number;
   filename: string;
   coverUrl?: string;
-  source: 'manual_upload' | 'extension_yandex' | 'extension_vk' | 'extension_spotify' | 'extension_youtube_music' | 'seed';
+  source: 'manual_upload' | 'extension_yandex' | 'extension_vk' | 'extension_spotify' | 'extension_youtube_music';
   sourceUrl?: string;
   createdAt: string;
   playsCount: number;
@@ -103,110 +102,3 @@ export function writeDB(data: DatabaseSchema): void {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
 }
 
-export function initDatabase() {
-  ensureDirectories();
-  const db = readDB();
-
-  // If no tracks exist, generate high-quality demo audio files
-  if (db.tracks.length === 0) {
-    console.log('[Music Cloud] Initializing demo audio library...');
-    const seedTracks = [
-      {
-        id: 'track-seed-1',
-        title: 'Midnight Highway (Synthwave)',
-        artist: 'Kavinsky Drift',
-        album: 'Neon Horizon',
-        year: 2025,
-        genre: 'Synthwave / Retrowave',
-        duration: 16,
-        bitrate: 320,
-        format: 'wav' as const,
-        style: 'synthwave' as const,
-        cover: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
-        source: 'seed' as const,
-      },
-      {
-        id: 'track-seed-2',
-        title: 'Lo-Fi Chill Rain & Vinyl',
-        artist: 'Kyoto Coffee Beats',
-        album: 'Late Night Studies Vol. 3',
-        year: 2024,
-        genre: 'Lo-Fi Hip Hop',
-        duration: 18,
-        bitrate: 256,
-        format: 'wav' as const,
-        style: 'lofi' as const,
-        cover: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=600&auto=format&fit=crop&q=80',
-        source: 'seed' as const,
-      },
-      {
-        id: 'track-seed-3',
-        title: 'Northern Lights Resonance',
-        artist: 'Solaris Collective',
-        album: 'Atmospheres & Space',
-        year: 2026,
-        genre: 'Ambient / Space',
-        duration: 20,
-        bitrate: 320,
-        format: 'wav' as const,
-        style: 'ambient' as const,
-        cover: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80',
-        source: 'seed' as const,
-      },
-      {
-        id: 'track-seed-4',
-        title: 'Elysian Nocturne in D',
-        artist: 'Valeria Rostova',
-        album: 'Modern Classical Reverie',
-        year: 2025,
-        genre: 'Neo-Classical',
-        duration: 15,
-        bitrate: 320,
-        format: 'wav' as const,
-        style: 'piano' as const,
-        cover: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
-        source: 'seed' as const,
-      },
-    ];
-
-    for (const seed of seedTracks) {
-      const filename = `${seed.id}.wav`;
-      const filePath = path.join(UPLOAD_AUDIO_DIR, filename);
-      const audioBuffer = createWavBuffer(seed.duration, seed.style);
-      fs.writeFileSync(filePath, audioBuffer);
-
-      db.tracks.push({
-        id: seed.id,
-        title: seed.title,
-        artist: seed.artist,
-        album: seed.album,
-        year: seed.year,
-        genre: seed.genre,
-        duration: seed.duration,
-        bitrate: seed.bitrate,
-        format: seed.format,
-        size: audioBuffer.length,
-        filename: filename,
-        coverUrl: seed.cover,
-        source: seed.source,
-        createdAt: new Date().toISOString(),
-        playsCount: Math.floor(Math.random() * 24) + 1,
-        favorite: seed.id === 'track-seed-1',
-      });
-    }
-
-    // Create default playlist
-    db.playlists.push({
-      id: 'pl-favorites',
-      name: 'Starred & Ingested',
-      description: 'Quick collection of favorite tracks and browser extension ingests',
-      trackIds: ['track-seed-1', 'track-seed-2'],
-      coverUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
-
-    writeDB(db);
-    console.log('[Music Cloud] Initialized demo tracks and playlists.');
-  }
-}

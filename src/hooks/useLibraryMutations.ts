@@ -72,13 +72,6 @@ export function useLibraryMutations({ authToken, currentUser, library, playback,
     showToast(`Uploaded "${newTrack.title}" successfully!`);
   };
 
-  const handleTrackIngested = (newTrack: Track) => {
-    setTracks([newTrack, ...tracks]);
-    setQueue([newTrack, ...queue]);
-    void fetchStats();
-    showToast(`Ingested "${newTrack.title}" into cloud library!`);
-  };
-
   const handleDeleteTrack = async (trackId: string) => {
     const token = authToken || localStorage.getItem('auracloud_token');
     try {
@@ -192,6 +185,6 @@ export function useLibraryMutations({ authToken, currentUser, library, playback,
   };
 
   return { downloadProgress, handleDownloadOffline, handleRemoveOffline, handleTrackUploaded,
-    handleTrackIngested, handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,
+    handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,
     handleDeletePlaylist, handleAddToPlaylist, handleRemoveTrackFromPlaylist, handleUpdatePlaylistCover };
 }

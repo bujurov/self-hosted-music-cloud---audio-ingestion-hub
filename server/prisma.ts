@@ -2,7 +2,6 @@ import { PrismaClient } from '@prisma/client';
 import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
-import { createWavBuffer } from './audioGenerator.ts';
 
 export const prisma = new PrismaClient();
 
@@ -129,114 +128,23 @@ export async function bootstrapDatabase() {
     }
   }
 
-  // 4. Seed demo tracks if still 0
-  const currentCount = await prisma.track.count();
-  if (currentCount === 0) {
-    console.log('[BOOTSTRAP] Seeding demo audio tracks...');
-    const demoTracks: Array<{
-      id: string;
-      title: string;
-      artist: string;
-      album: string;
-      year: number;
-      genre: string;
-      duration: number;
-      filename: string;
-      style: 'ambient' | 'synthwave' | 'lofi' | 'piano';
-      coverUrl: string;
-      bitrate: number;
-    }> = [
-      {
-        id: 'track_seed_1',
-        title: 'Cybernetic Sunset',
-        artist: 'AuraCloud Synthesizer',
-        album: 'Neon Horizons 2026',
-        year: 2026,
-        genre: 'Synthwave / Retrowave',
-        duration: 24,
-        filename: 'seed_cyber_sunset.wav',
-        style: 'synthwave',
-        coverUrl: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=600&auto=format&fit=crop&q=80',
-        bitrate: 320,
-      },
-      {
-        id: 'track_seed_2',
-        title: 'Morning Dew',
-        artist: 'Aura Lo-Fi Sessions',
-        album: 'Coffee & Code Vol. 1',
-        year: 2025,
-        genre: 'Lo-Fi Chillhop',
-        duration: 20,
-        filename: 'seed_morning_dew.wav',
-        style: 'lofi',
-        coverUrl: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=600&auto=format&fit=crop&q=80',
-        bitrate: 320,
-      },
-      {
-        id: 'track_seed_3',
-        title: 'Deep Space Drift',
-        artist: 'Stellar Pulse',
-        album: 'Orbit Chronicles',
-        year: 2026,
-        genre: 'Ambient / Space',
-        duration: 30,
-        filename: 'seed_deep_space.wav',
-        style: 'ambient',
-        coverUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=600&auto=format&fit=crop&q=80',
-        bitrate: 320,
-      },
-    ];
-
-    for (const d of demoTracks) {
-      const filePath = path.join(UPLOAD_AUDIO_DIR, d.filename);
-      if (!fs.existsSync(filePath)) {
-        const buffer = createWavBuffer(d.duration, d.style);
-        fs.writeFileSync(filePath, buffer);
-      }
-      const stat = fs.existsSync(filePath) ? fs.statSync(filePath) : { size: 102400 };
-
-      await prisma.track.create({
-        data: {
-          id: d.id,
-          title: d.title,
-          artist: d.artist,
-          album: d.album,
-          year: d.year,
-          genre: d.genre,
-          duration: d.duration,
-          bitrate: d.bitrate,
-          format: 'wav',
-          size: stat.size,
-          filename: d.filename,
-          coverUrl: d.coverUrl,
-          source: 'seed',
-          playsCount: 14,
-          favorite: true,
-          uploaderId: admin.id,
-        },
-      });
+  const demoTracks = await prisma.track.findMany({ where: { source: 'seed' }, select: { id: true, filename: true } });
+  const demoPlaylists = await prisma.playlist.findMany({
+    where: { OR: [{ id: { in: ['pl_favorites', 'pl-favorites'] } }, { name: { in: ['AuraCloud Favorites', 'Starred & Ingested'] } }] },
+    select: { id: true },
+  });
+  const demoTargetIds = [...demoTracks.map((track) => track.id), ...demoPlaylists.map((playlist) => playlist.id)];
+  if (demoTargetIds.length > 0) {
+    await prisma.$transaction([
+      prisma.shareLink.deleteMany({ where: { targetId: { in: demoTargetIds } } }),
+      prisma.playlist.deleteMany({ where: { id: { in: demoPlaylists.map((playlist) => playlist.id) } } }),
+      prisma.track.deleteMany({ where: { id: { in: demoTracks.map((track) => track.id) } } }),
+    ]);
+    for (const track of demoTracks) {
+      try { await fs.promises.unlink(path.join(UPLOAD_AUDIO_DIR, track.filename)); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
     }
-
-    // Create a demo playlist
-    const pl = await prisma.playlist.create({
-      data: {
-        id: 'pl_favorites',
-        name: 'AuraCloud Favorites',
-        description: 'A starter collection of tracks',
-        coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
-        createdById: admin.id,
-      },
-    });
-
-    for (let i = 0; i < demoTracks.length; i++) {
-      await prisma.playlistTrack.create({
-        data: {
-          playlistId: pl.id,
-          trackId: demoTracks[i].id,
-          position: i,
-        },
-      });
-    }
+    console.log(`[BOOTSTRAP] Removed ${demoTracks.length} demo tracks and ${demoPlaylists.length} demo playlists.`);
   }
 
   console.log(`[BOOTSTRAP] Ready. Database active with admin "${adminUsername}".`);

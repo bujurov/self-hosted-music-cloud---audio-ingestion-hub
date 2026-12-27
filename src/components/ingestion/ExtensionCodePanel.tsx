@@ -1,7 +1,7 @@
 import { Check, Copy, Download, FileDown } from 'lucide-react';
 
 interface ExtensionCodePanelProps {
-  activeTab: 'simulator' | 'guide' | 'code'; codeFiles: Record<string, string>; selectedFile: string; copiedCode: boolean;
+  activeTab: 'guide' | 'code'; codeFiles: Record<string, string>; selectedFile: string; copiedCode: boolean;
   onSelectFile: (filename: string) => void; onCopyCode: (text: string) => void;
   onDownloadFile: (filename: string, content: string) => void; onDownloadAll: () => void;
 }

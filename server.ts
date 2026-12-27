@@ -18,7 +18,6 @@ import {
   optionalAuth,
 } from './server/auth.ts';
 import { createExtensionZip, generateExtensionFiles } from './server/extensionPackager.ts';
-import { createWavBuffer } from './server/audioGenerator.ts';
 import { probeAudioDuration, isMpegTsFile, convertTsToCleanMp3, normalizeIngestedAudio, detectAudioContainer } from './server/audioProbe.ts';
 
 const PORT = 3000;

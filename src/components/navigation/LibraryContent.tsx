@@ -38,7 +38,6 @@ interface LibraryContentProps {
   onRemoveTrackFromPlaylist: (playlistId: string, trackId: string) => void;
   onSharePlaylist: (playlist: Playlist) => void;
   onUpdatePlaylistCover: (playlistId: string, file: File) => void;
-  onTrackIngested: (track: Track) => void;
   showToast: (message: string) => void;
 }
 
@@ -47,7 +46,7 @@ export function LibraryContent(props: LibraryContentProps) {
     authToken, selectedPlaylistId, offlineTrackIds, downloadProgress, isOfflineMode, offlineCoverUrls,
     onPlayTrack, onTogglePlayPause, onShareTrack, onEditTrack, onDeleteTrack, onAddToPlaylist,
     onToggleFavorite, onDownloadOffline, onRemoveOffline, onSelectPlaylist, onCreatePlaylist,
-    onDeletePlaylist, onRemoveTrackFromPlaylist, onSharePlaylist, onUpdatePlaylistCover, onTrackIngested, showToast } = props;
+    onDeletePlaylist, onRemoveTrackFromPlaylist, onSharePlaylist, onUpdatePlaylistCover, showToast } = props;
 
   const trackTableProps = {
     currentTrack, isPlaying, onTogglePlayPause, onShareTrack, onEditTrack, onDeleteTrack,
@@ -66,7 +65,7 @@ export function LibraryContent(props: LibraryContentProps) {
         onUpdatePlaylistCover={onUpdatePlaylistCover}
         currentTrack={currentTrack} isPlaying={isPlaying} isOfflineMode={isOfflineMode} offlineCoverUrls={offlineCoverUrls} />}
       {activeTab === 'favorites' && <TrackListTable {...trackTableProps} title="Favorites" tracks={favoriteTracks} onPlayTrack={(track) => onPlayTrack(track, favoriteTracks)} />}
-      {activeTab === 'extension' && <ExtensionHub onTrackIngested={onTrackIngested} />}
+      {activeTab === 'extension' && <ExtensionHub />}
       {activeTab === 'shares' && <SharedLinksView authToken={authToken} showToast={showToast} />}
       {activeTab === 'settings' && <StorageSettings stats={stats} />}
       {activeTab === 'admin' && <AdminDashboardView authToken={authToken || ''} currentUser={currentUser} showToast={showToast} />}

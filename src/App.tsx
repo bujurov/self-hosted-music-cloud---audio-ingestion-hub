@@ -85,7 +85,7 @@ export default function App() {
   }, []);
   const mutations = useLibraryMutations({ authToken, currentUser, library, playback, showToast });
   const { downloadProgress, handleDownloadOffline, handleRemoveOffline, handleTrackUploaded,
-    handleTrackIngested, handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,
+    handleDeleteTrack, handleToggleFavorite, handleCreatePlaylist,
     handleDeletePlaylist, handleAddToPlaylist, handleRemoveTrackFromPlaylist } = mutations;
 
   useEffect(() => {
