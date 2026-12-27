@@ -7,4 +7,5 @@ coverage/
 .env*
 !.env.example
 uploads/
+prisma/prisma/dev.db
 TASK.md
