@@ -20,12 +20,11 @@ import { LoginModal } from './components/auth/LoginModal';
 import { PrivateLoginView } from './components/auth/PrivateLoginView';
 import { Track, Playlist, ServerStats, User } from './types';
 import { usePlaybackController } from './hooks/usePlaybackController';
+import { useLibraryData } from './hooks/useLibraryData';
 import {
   clearOfflinePlaylists,
   clearOfflineTracks,
   deleteOfflineTrack,
-  listOfflinePlaylists,
-  listOfflineTracks,
   OfflineTrack,
   replaceOfflinePlaylists,
   saveOfflineTrack,
@@ -125,14 +124,14 @@ export default function App() {
       void clearOfflineTracks(currentUser.id).catch(console.error);
       void clearOfflinePlaylists(currentUser.id).catch(console.error);
     }
-    setOfflineTracks([]);
     localStorage.removeItem('auracloud_token');
     localStorage.removeItem('auracloud_user');
     setAuthToken(null);
     setCurrentUser(null);
-    setTracks([]);
-    setPlaylists([]);
-    setStats(null);
+    library.setOfflineTracks([]);
+    library.setTracks([]);
+    library.setPlaylists([]);
+    library.setStats(null);
     playback.resetPlayback();
     if (activeTab === 'admin') {
       setActiveTab('tracks');
@@ -142,14 +141,10 @@ export default function App() {
 
   // Main application state
   const [activeTab, setActiveTab] = useState<string>('tracks');
-  const [tracks, setTracks] = useState<Track[]>([]);
-  const [isServerOnline, setIsServerOnline] = useState<boolean | null>(null);
-  const [playlists, setPlaylists] = useState<Playlist[]>([]);
-  const [stats, setStats] = useState<ServerStats | null>(null);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
-
-  const [offlineTracks, setOfflineTracks] = useState<OfflineTrack[]>([]);
   const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
+  const library = useLibraryData({ authToken, currentUser, onSessionExpired: handleLogout });
+  const { tracks, setTracks, isServerOnline, setIsServerOnline, playlists, setPlaylists, stats, setStats, offlineTracks, setOfflineTracks, fetchStats } = library;
   const playback = usePlaybackController({ tracks, offlineTracks, isServerOnline });
   const {
     currentTrack, setCurrentTrack, isPlaying, setIsPlaying, queue, setQueue,
@@ -180,36 +175,12 @@ export default function App() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Load private catalog data ONLY when authenticated
   useEffect(() => {
-    if (currentUser && authToken) {
-      listOfflineTracks(currentUser.id).then(setOfflineTracks).catch((error) => {
-        console.error('Could not load offline library:', error);
-      });
-      fetchTracks(authToken);
-      fetchStats(authToken);
-      const retryTimer = window.setInterval(() => fetchTracks(authToken), 30000);
-      const retryOnOnline = () => fetchTracks(authToken);
-      const switchToOfflineCatalog = () => {
-        setIsServerOnline(false);
-      };
-      window.addEventListener('online', retryOnOnline);
-      window.addEventListener('offline', switchToOfflineCatalog);
-      return () => {
-        window.clearInterval(retryTimer);
-        window.removeEventListener('online', retryOnOnline);
-        window.removeEventListener('offline', switchToOfflineCatalog);
-      };
-    } else {
-      setIsServerOnline(null);
-      setTracks([]);
-      setPlaylists([]);
-      setStats(null);
-      setCurrentTrack(null);
-      setIsPlaying(false);
-      setQueue([]);
+    if (isServerOnline && !currentTrack && tracks.length > 0) {
+      setCurrentTrack(tracks[0]);
+      setQueue(tracks);
     }
-  }, [currentUser, authToken]);
+  }, [currentTrack, isServerOnline, setCurrentTrack, setQueue, tracks]);
 
   const handleDownloadOffline = async (track: Track) => {
     if (!currentUser || !authToken || downloadProgress[track.id] !== undefined) return;
@@ -261,96 +232,6 @@ export default function App() {
     if (!currentUser) return;
     await deleteOfflineTrack(currentUser.id, track.id);
     setOfflineTracks((current) => current.filter((item) => item.track.id !== track.id));
-  };
-
-  const fetchTracks = async (token?: string) => {
-    const t = token || authToken || localStorage.getItem('auracloud_token');
-    if (!t) return;
-    try {
-      const res = await fetch('/api/v1/tracks', {
-        headers: { Authorization: `Bearer ${t}` },
-      });
-      if (res.status === 401) {
-        handleLogout();
-        return;
-      }
-      if (!res.ok) {
-        setIsServerOnline(false);
-        return;
-      }
-      const data = await res.json();
-      if (data.tracks) {
-        setIsServerOnline(true);
-        setTracks(data.tracks);
-        if (!currentTrack && data.tracks.length > 0) {
-          setCurrentTrack(data.tracks[0]);
-          setQueue(data.tracks);
-        }
-      }
-    } catch (e) {
-      console.error(e);
-      setIsServerOnline(false);
-    }
-  };
-
-  const fetchPlaylists = async (token?: string) => {
-    const t = token || authToken || localStorage.getItem('auracloud_token');
-    if (!t) return;
-    try {
-      const res = await fetch('/api/v1/playlists', {
-        headers: { Authorization: `Bearer ${t}` },
-      });
-      if (res.status === 401) {
-        handleLogout();
-        return;
-      }
-      if (!res.ok) throw new Error('Could not load playlists.');
-      const data = await res.json();
-      if (data.playlists) {
-        setPlaylists(data.playlists);
-        if (currentUser) void replaceOfflinePlaylists(currentUser.id, data.playlists).catch((error) => {
-          console.error('Could not cache playlists for offline use:', error);
-        });
-      }
-    } catch (e) {
-      console.error(e);
-      if (currentUser) {
-        try {
-          setPlaylists(await listOfflinePlaylists(currentUser.id));
-        } catch (storageError) {
-          console.error('Could not load offline playlists:', storageError);
-        }
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (!currentUser || !authToken || isServerOnline === null) return;
-    if (isServerOnline) {
-      void fetchPlaylists(authToken);
-      return;
-    }
-    listOfflinePlaylists(currentUser.id).then(setPlaylists).catch((error) => {
-      console.error('Could not load offline playlists:', error);
-    });
-  }, [authToken, currentUser, isServerOnline]);
-
-  const fetchStats = async (token?: string) => {
-    const t = token || authToken || localStorage.getItem('auracloud_token');
-    if (!t) return;
-    try {
-      const res = await fetch('/api/v1/stats', {
-        headers: { Authorization: `Bearer ${t}` },
-      });
-      if (res.status === 401) {
-        handleLogout();
-        return;
-      }
-      const data = await res.json();
-      setStats(data);
-    } catch (e) {
-      console.error(e);
-    }
   };
 
   // Database operations
