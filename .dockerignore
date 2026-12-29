@@ -9,3 +9,7 @@ uploads
 data
 TASK*.md
 README.md
+README.*
+*.md
+docs/
+.docs/

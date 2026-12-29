@@ -1,277 +1,255 @@
-# 🎵 AuraCloud Music Hub — Персональное облако фонотеки
+# AuraCloud Music Hub
 
-Полнофункциональный медиа-сервер и приватная стриминговая платформа для хранения аудиоархива в форматах **FLAC, MP3, WAV, AAC/M4A** с поддержкой перехвата аудиопотоков из браузера через **Chrome Extension (Manifest V3)**, защищенной регистрацией по инвайтам и базой данных на **Prisma ORM**.
+[Русская версия](#auracloud-music-hub-русская-версия)
 
----
+AuraCloud is a self-hosted music library for organizing and streaming your audio collection in a private web app. It includes a React interface, a Node.js API, and a SQLite database. Audio files and artwork are stored on your server.
 
-## 🌟 Основные возможности
+## Features
 
-1. **Реляционная база данных на Prisma ORM (SQLite / PostgreSQL)**:
-   - Надежное структурированное хранение треков, авторов, альбомов, плейлистов, ссылок общего доступа и учетных записей.
-   - Автоматическая миграция и безопасный бутстрап при первом запуске.
+- Upload MP3, FLAC, M4A, OGG, and WAV files with track metadata and cover art.
+- Browse tracks, albums, and artists; search and filter your library, mark favorites, and play tracks in the built-in player.
+- Create and edit playlists, and generate public links for individual tracks or playlists. Share links can be revoked or given an expiry date.
+- Save tracks in the browser for offline listening.
+- Use invite-only accounts. The first run creates an administrator from environment variables; admins can manage users, invites, and password reset links.
+- Associate uploaded tracks with their uploader and manage access to the library.
 
-2. **Закрытая модель доступа и защита от несанкционированной регистрации**:
-   - **Авто-создание администратора**: при первом старте сервер автоматически инициализирует учетную запись администратора с логином и паролем, указанными в `.env`.
-   - **Регистрация строго по инвайт-ссылкам**: никто со стороны не может создать аккаунт. Администратор в панели управления генерирует уникальную ссылку-приглашение (`?invite=...`) со сроком действия и передает пользователю.
-   - **Сброс паролей по ссылке**: администратор может сгенерировать одноразовую ссылку сброса пароля (`?reset=...`) или задать новый пароль напрямую.
-   - **Блокировка доступа**: возможность мгновенно заблокировать или разблокировать аккаунт любого пользователя.
+## Screenshots
 
-3. **Привязка треков к авторам (Uploader Ownership)**:
-   - За каждым добавленным файлом или треком закрепляется пользователь, который его загрузил.
-   - В интерфейсе фонотеки отображаются аватар и имя автора трека.
-   - Фильтр в один клик: **«Только мои треки»** / **«Все треки»**.
+| Library | Albums | Artists |
+| --- | --- | --- |
+| ![All tracks](docs/all-tracks.jpg) | ![Albums](docs/albums.jpg) | ![Artists](docs/artists.jpg) |
 
-4. **Интеграция с браузерным расширением (Chrome Extension V3)**:
-   - Перехват веб-аудио в высоком качестве (до 320 kbps) с Яндекс.Музыки, VK Музыки, Spotify Web Player.
-   - Автоматическая передача на сервер и привязка к аккаунту владельца API-ключа.
-   - Устранена ошибка поврежденного архива благодаря корректной генерации Manifest V3.
+| Playlists | Share a track | Share a playlist |
+| --- | --- | --- |
+| ![Playlists](docs/playlists.jpg) | ![Track sharing](docs/share-track.jpg) | ![Playlist sharing](docs/share-playlist.jpg) |
 
-5. **Стриминг и воспроизведение**:
-   - Полноценный плеер с поддержкой HTTP 206 Partial Content (перемотка без задержек).
-   - Очередь воспроизведения, случайный порядок (Shuffle), зацикливание (Repeat).
-   - Создание плейлистов и публичных ссылок для прослушивания треков друзьями.
+## Requirements
 
----
+- Bun
+- Node.js 22 for Docker builds
 
-## 🛠️ Стек технологий
+## Project structure
 
-- **Бэкенд**: Node.js, Express, TypeScript, Prisma ORM, JSON Web Tokens (JWT), Bcrypt.
-- **Фронтенд**: React 18, Vite, Tailwind CSS, Lucide Icons, DiceBear Avatars.
-- **Хранение данных**: SQLite (`prisma/dev.db`) по умолчанию, с возможностью быстрого переключения на PostgreSQL.
-- **Расширение**: Chrome Extension Manifest V3 (declarativeNetRequest, Chrome Offscreen API).
-
----
-
-## 📋 Требования к окружению
-
-- **Node.js**: версия `18.x` или выше (рекомендуется LTS 20+)
-- **npm** (или yarn / pnpm)
-
----
-
-## 🚀 Быстрый запуск для разработки (Local Setup)
-
-### 1. Клонирование репозитория и установка зависимостей
-
-```bash
-# Клонируйте репозиторий
-git clone https://github.com/your-repo/auracloud.git
-cd auracloud
-
-# Установите зависимости проекта
-npm install
+```text
+├── src/
+│   ├── components/       # React UI, grouped by feature
+│   │   ├── admin/        # User, invite, and storage management
+│   │   ├── auth/         # Login, invite registration, and password reset
+│   │   ├── catalog/      # Tracks, albums, artists, and playlists
+│   │   ├── common/       # Shared UI components
+│   │   ├── ingestion/    # Audio upload and extension screens
+│   │   ├── navigation/   # App shell, sidebar, and workspace header
+│   │   ├── player/       # Audio player and playback queue
+│   │   └── sharing/      # Public shares and share link management
+│   ├── hooks/            # Authentication, library, upload, and playback hooks
+│   ├── App.tsx           # Main application component
+│   ├── main.tsx          # React entry point
+│   ├── offlineLibrary.ts # Browser-side offline library storage
+│   ├── types.ts          # Shared TypeScript types
+│   └── index.css         # Global styles
+├── server.ts             # Express API and application server
+├── server/               # Authentication, Prisma setup, audio helpers, extension packager
+│   └── extension/         # Chromium extension source
+├── prisma/               # Prisma schema and database migrations
+├── public/               # Static assets, icons, and web app manifest
+├── docs/                 # README screenshots
+├── uploads/              # Runtime audio and artwork storage (created as needed)
+├── Dockerfile            # Multi-stage production image
+├── docker-compose.yml    # Docker Compose service and persistent volumes
+└── .env.example          # Environment variable template
 ```
 
-При установке хук `postinstall` автоматически сгенерирует Prisma Client (`npx prisma generate`).
+## Run locally
 
-### 2. Настройка переменных окружения (`.env`)
+```bash
+git clone <your-repository-url>
+cd <repository-directory>
+bun install
+```
 
-Создайте файл `.env` в корне проекта (или отредактируйте существующий):
+Create `.env` in the repository root:
 
 ```env
-# URL подключения к базе данных SQLite
 DATABASE_URL="file:./dev.db"
-
-# Учетные данные главного администратора (создается автоматически при первом старте)
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=admin_secure_password_123
-
-# Секретный ключ для подписи сессионных JWT токенов
-JWT_SECRET=super_secret_jwt_auracloud_key_change_me_in_prod
-
-# Порт сервера (по умолчанию 3000)
-PORT=3000
-NODE_ENV=development
+ADMIN_USERNAME="admin"
+ADMIN_PASSWORD="replace-with-a-long-unique-password"
+JWT_SECRET="replace-with-a-long-random-secret"
 ```
 
-### 3. Инициализация структуры базы данных
-
-Синхронизируйте схему Prisma с базой данных:
+Initialize the SQLite database and start the app:
 
 ```bash
-npm run db:push
+bun run db:push
+bun run dev
 ```
 
-*При первом старте сервер автоматически проверит базу, создаст аккаунт администратора с паролем из `.env` и перенесет имеющиеся треки.*
+Open <http://localhost:3000>. The first server start creates the administrator account configured above. Keep `.env` private and use unique credentials for any server exposed to a network.
 
-### 4. Запуск сервера разработки
+To build and run the production bundle directly with Node.js:
 
 ```bash
-npm run dev
+bun run build
+bun run start
 ```
 
-Приложение будет доступно по адресу: **`http://localhost:3000`**
+## Deploy with Docker Compose
 
----
-
-## 🐳 Запуск через Docker
-
-Создайте `.env` из примера и задайте собственные `ADMIN_PASSWORD` и `JWT_SECRET`:
+Install Docker Engine and the Docker Compose plugin, then create the environment file and set strong credentials:
 
 ```bash
 cp .env.example .env
 ```
 
-Соберите образ и запустите сервер:
+Set `ADMIN_PASSWORD` and `JWT_SECRET` in `.env`, then build and start the service:
 
 ```bash
 docker compose up -d --build
 ```
 
-Откройте **`http://localhost:3000`**. Compose сохраняет загруженные аудиофайлы и обложки в `./uploads`, а SQLite-базу — в `./data`. Оба каталога остаются в папке проекта при пересоздании контейнера. При первом запуске схема базы создается автоматически.
+Open <http://localhost:3000>. Compose publishes port `3000`; the container initializes the SQLite schema on startup. The Compose configuration stores the database in `./data` and audio files and artwork in `./uploads`, so keep those directories when upgrading or recreating the container.
 
-Остановить сервер можно командой `docker compose down`.
+Useful commands:
+
+```bash
+docker compose logs -f app
+docker compose down
+```
+
+To change the host port, edit the left side of `3000:3000` in `docker-compose.yml` (for example, `8080:3000`). The app listens on port 3000 inside the container.
+
+## Browser extension
+
+The repository includes an experimental Chromium extension that integrates with the AuraCloud library. Its capture and source matching behavior can be unreliable and may change. See the note at the end of this README before using it.
 
 ---
 
-## 🔐 Инструкция по работе с пользователями и инвайтами
+# AuraCloud Music Hub (Русская версия)
 
-### Шаг 1: Первый вход администратора
-1. Откройте приложение в браузере (`http://localhost:3000`).
-2. В верхнем правом углу нажмите кнопку **«Войти»**.
-3. Введите логин и пароль администратора, указанные в файле `.env` (например, `admin` / `admin_secure_password_123`).
-4. В боковом меню появится раздел с оранжевым бейджем: **«Управление доступом» (Admin)**.
+AuraCloud — это музыкальная библиотека для собственного сервера: веб-приложение помогает организовать и слушать аудиоколлекцию. В состав входят интерфейс на React, API на Node.js и база SQLite. Аудиофайлы и обложки хранятся на вашем сервере.
 
-### Шаг 2: Создание ссылки-приглашения (Invite)
-1. Перейдите в раздел **«Управление доступом»**.
-2. В блоке **«Создать персональную ссылку-приглашение»**:
-   - Укажите примечание (например: *«Для звукорежиссера Дениса»*).
-   - Выберите роль (*Пользователь* или *Администратор*).
-   - Выберите срок жизни ссылки (1, 3, 7 или 30 дней).
-   - Нажмите **«Сгенерировать ссылку»**.
-3. Нажмите кнопку **«Копировать»** и передайте ссылку будущему пользователю.
+## Возможности
 
-### Шаг 3: Регистрация нового пользователя
-1. Пользователь открывает полученную ссылку вида `http://localhost:3000/?invite=a1b2c3d4...` в браузере.
-2. Система валидирует токен и отображает защищенную форму регистрации:
-   - Ввод логина (username);
-   - Ввод отображаемого имени (например, *Иван Петров*);
-   - Установка и подтверждение пароля.
-3. После отправки формы создается защищенный аккаунт, инвайт помечается как использованный, и пользователь автоматически авторизуется в системе.
+- Загрузка MP3, FLAC, M4A, OGG и WAV с метаданными и обложками.
+- Просмотр треков, альбомов и исполнителей; поиск и фильтрация, избранное и воспроизведение во встроенном плеере.
+- Создание и редактирование плейлистов, публикация ссылок на треки и плейлисты. Ссылки можно отозвать или задать срок их действия.
+- Сохранение треков в браузере для прослушивания без подключения к сети.
+- Регистрация только по приглашениям. При первом запуске создается администратор из переменных окружения; администратор может управлять пользователями, приглашениями и ссылками для сброса пароля.
+- Привязка загруженных треков к загрузившему их пользователю и управление доступом к библиотеке.
 
-### Шаг 4: Сброс пароля пользователя
-Если пользователь забыл пароль:
-- В разделе **«Управление доступом»** найдите пользователя в таблице.
-- Нажмите кнопку **«Ссылка сброса»** — одноразовая ссылка восстановления скопируется в буфер обмена.
-- Передайте ссылку пользователю: перейдя по ней (`/?reset=...`), он сможет ввести новый пароль.
-- Либо нажмите кнопку **«Задать пароль»**, чтобы администратор мгновенно установил новый пароль напрямую.
+## Скриншоты
 
----
+| Библиотека | Альбомы | Исполнители |
+| --- | --- | --- |
+| ![Все треки](docs/all-tracks.jpg) | ![Альбомы](docs/albums.jpg) | ![Исполнители](docs/artists.jpg) |
 
-## 🧩 Установка и настройка расширения браузера (Chrome Extension)
+| Плейлисты | Ссылка на трек | Ссылка на плейлист |
+| --- | --- | --- |
+| ![Плейлисты](docs/playlists.jpg) | ![Общий доступ к треку](docs/share-track.jpg) | ![Общий доступ к плейлисту](docs/share-playlist.jpg) |
 
-1. Откройте страницу **`chrome://extensions/`** в браузере (Chrome, Edge, Brave, Яндекс.Браузер).
-2. В правом верхнем углу включите тумблер **«Режим разработчика»** (Developer mode).
-3. Скачайте архив расширения из веб-приложения (раздел **«Browser Extension»** -> кнопка **«Скачать архив расширения (.zip)»**) или используйте папку `/extension` из репозитория.
-4. Распакуйте архив в удобную папку.
-5. Нажмите **«Загрузить распакованное расширение»** (Load unpacked) и выберите распакованную папку `extension/`.
-6. Нажмите на иконку AuraCloud на панели браузера и введите персональный ключ интеграции (генерируется во вкладке «Browser Extension»).
+## Требования
 
----
+- Bun
+- Node.js 22 для сборки Docker-образа
 
-## 🚢 Сборка и развертывание в продакшене (Production Deployment)
+## Структура проекта
 
-### Вариант 1: Запуск через Node.js / Systemd / PM2
-
-1. Выполните оптимизированную сборку:
-```bash
-npm run build
-```
-Команда собирает клиентский SPA в папку `dist/` и бандлит серверный код в оптимизированный `dist/server.cjs`.
-
-2. Запустите продакшен-сервер:
-```bash
-NODE_ENV=production npm start
-```
-
-Для непрерывной работы рекомендуется использовать менеджер процессов **PM2**:
-```bash
-npm install -g pm2
-pm2 start dist/server.cjs --name "auracloud"
-pm2 save
-pm2 startup
-```
-
-### Вариант 2: Использование внешнего PostgreSQL вместо SQLite
-
-Если требуется масштабирование или работа в облаке (Yandex Cloud, AWS, Supabase, Neon):
-1. В файле `prisma/schema.prisma` замените:
-```prisma
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-```
-2. В файле `.env` укажите строку подключения:
-```env
-DATABASE_URL="postgresql://user:password@localhost:5432/auracloud?schema=public"
-```
-3. Выполните миграцию:
-```bash
-npx prisma db push
-```
-
-### Вариант 3: Конфигурация Nginx Reverse Proxy с поддержкой больших аудиофайлов
-
-Пример конфигурации Nginx (`/etc/nginx/sites-available/auracloud`):
-
-```nginx
-server {
-    listen 80;
-    server_name music.yourdomain.com;
-
-    # Увеличение лимита загрузки для FLAC/WAV файлов
-    client_max_body_size 500M;
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-
-        # Поддержка перемотки больших аудиофайлов
-        proxy_buffering off;
-    }
-}
-```
-
----
-
-## 📁 Структура проекта
-
-```
-├── prisma/
-│   ├── schema.prisma         # Реляционная схема Prisma (User, Track, Invite, etc.)
-│   └── dev.db                # Локальная база данных SQLite
-├── server/
-│   ├── auth.ts               # JWT авторизация, проверка прав админа, хэширование паролей
-│   └── prisma.ts             # Клиент Prisma ORM и скрипт авто-бутстрапа данных
-├── server.ts                 # Главный Express сервер, API маршруты, стриминг и инжест
+```text
 ├── src/
-│   ├── components/
-│   │   ├── AdminDashboardView.tsx   # Панель управления пользователями и инвайтами
-│   │   ├── InviteRegisterView.tsx   # Страница защищенной регистрации по инвайту
-│   │   ├── PasswordResetView.tsx    # Страница сброса пароля
-│   │   ├── LoginModal.tsx           # Модальное окно авторизации
-│   │   ├── TrackListTable.tsx       # Таблица фонотеки с отображением автора и фильтрами
-│   │   ├── AudioPlayer.tsx          # Нижний аудиоплеер со стримингом
-│   │   └── ExtensionHub.tsx         # Центр управления расширением Chrome
-│   ├── types.ts              # TypeScript интерфейсы
-│   └── App.tsx               # Основной контейнер приложения
-├── extension/                # Исходный код Chrome Extension (Manifest V3)
-└── package.json
+│   ├── components/       # React-интерфейс, сгруппированный по функциям
+│   │   ├── admin/        # Управление пользователями, приглашениями и хранилищем
+│   │   ├── auth/         # Вход, регистрация по приглашению и сброс пароля
+│   │   ├── catalog/      # Треки, альбомы, исполнители и плейлисты
+│   │   ├── common/       # Общие компоненты интерфейса
+│   │   ├── ingestion/    # Загрузка аудио и экраны расширения
+│   │   ├── navigation/   # Каркас приложения, боковая панель и заголовок
+│   │   ├── player/       # Аудиоплеер и очередь воспроизведения
+│   │   └── sharing/      # Публичный доступ и управление ссылками
+│   ├── hooks/            # Хуки авторизации, библиотеки, загрузки и плеера
+│   ├── App.tsx           # Главный компонент приложения
+│   ├── main.tsx          # Точка входа React
+│   ├── offlineLibrary.ts # Локальное хранилище офлайн-библиотеки в браузере
+│   ├── types.ts          # Общие типы TypeScript
+│   └── index.css         # Глобальные стили
+├── server.ts             # Express API и сервер приложения
+├── server/               # Авторизация, настройка Prisma, аудиоутилиты, сборщик расширения
+│   └── extension/         # Исходный код расширения Chromium
+├── prisma/               # Схема Prisma и миграции базы данных
+├── public/               # Статические ресурсы, иконки и манифест веб-приложения
+├── docs/                 # Скриншоты для README
+├── uploads/              # Каталог аудио и обложек (создается при необходимости)
+├── Dockerfile            # Production-образ из нескольких этапов
+├── docker-compose.yml    # Сервис Docker Compose и постоянные тома
+└── .env.example          # Шаблон переменных окружения
 ```
+
+## Локальный запуск
+
+```bash
+git clone <адрес-вашего-репозитория>
+cd <папка-репозитория>
+bun install
+```
+
+Создайте `.env` в корне проекта:
+
+```env
+DATABASE_URL="file:./dev.db"
+ADMIN_USERNAME="admin"
+ADMIN_PASSWORD="укажите-длинный-уникальный-пароль"
+JWT_SECRET="укажите-длинный-случайный-секрет"
+```
+
+Создайте структуру базы SQLite и запустите приложение:
+
+```bash
+bun run db:push
+bun run dev
+```
+
+Откройте <http://localhost:3000>. При первом запуске сервера будет создана учетная запись администратора из указанных выше переменных. Не публикуйте `.env` и используйте уникальные учетные данные на сервере, доступном из сети.
+
+Чтобы собрать и запустить production-версию напрямую через Node.js:
+
+```bash
+bun run build
+bun run start
+```
+
+## Развертывание через Docker Compose
+
+Установите Docker Engine и плагин Docker Compose, затем создайте файл окружения и задайте надежные учетные данные:
+
+```bash
+cp .env.example .env
+```
+
+Измените `ADMIN_PASSWORD` и `JWT_SECRET` в `.env`, затем соберите и запустите сервис:
+
+```bash
+docker compose up -d --build
+```
+
+Откройте <http://localhost:3000>. Compose публикует порт `3000`; контейнер создает структуру SQLite при запуске. База данных хранится в `./data`, аудиофайлы и обложки — в `./uploads`. Сохраняйте эти каталоги при обновлении или пересоздании контейнера.
+
+Полезные команды:
+
+```bash
+docker compose logs -f app
+docker compose down
+```
+
+Чтобы изменить порт на компьютере, отредактируйте левую часть `3000:3000` в `docker-compose.yml` (например, `8080:3000`). Внутри контейнера приложение слушает порт 3000.
+
+## Расширение браузера
+
+В репозитории есть экспериментальное расширение для Chromium, интегрированное с AuraCloud. Перехват и подбор источников могут работать нестабильно и поведение может меняться. Перед использованием прочитайте примечание в конце README.
 
 ---
 
-## 🛡️ Безопасность
+## Extension notice
 
-- Пароли хэшируются с использованием **Bcrypt** с солью.
-- Аутентификация осуществляется по стандарту **JWT Bearer Token**.
-- Маршруты панели управления (`/api/v1/admin/*`) защищены строгим middleware с проверкой роли `admin` в базе данных.
-- Открытая регистрация заблокирована на программном уровне: эндпоинт `/api/v1/auth/register-invite` требует валидный, неизрасходованный токен из таблицы `InviteToken`.
+**Note:** The browser extension is experimental and works unreliably. We oppose downloading from music platforms in ways that violate their Terms of Service. Users are responsible for their actions and potential legal consequences. We do not support unauthorized downloading of copyrighted material and take no responsibility for user actions.
+
+## Примечание о расширении
+
+**Примечание:** Расширение экспериментальное и работает нестабильно. Мы против скачивания с музыкальных площадок в нарушение их условий использования. Пользователи несут ответственность за свои действия и возможные правовые последствия. Мы не поддерживаем несанкционированное скачивание материалов, защищённых авторским правом.

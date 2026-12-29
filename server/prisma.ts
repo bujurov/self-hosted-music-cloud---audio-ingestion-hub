@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
 
 export const prisma = new PrismaClient();
 
@@ -51,7 +52,7 @@ export async function bootstrapDatabase() {
     await prisma.extensionKey.create({
       data: {
         name: 'Personal Chrome & Firefox Extension',
-        key: 'mc_live_9a87f2bc4e104d8bb631ae74',
+        key: `mc_live_${randomBytes(24).toString('hex')}`,
         createdById: admin.id,
       },
     });

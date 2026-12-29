@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "workspaces": {
     "": {
-      "name": "react-example",
+      "name": "auracloud-music-hub",
       "dependencies": {
         "@google/genai": "^2.4.0",
         "@lottiefiles/dotlottie-react": "^0.22.5",
