@@ -1,15 +1,10 @@
 import { execFile } from 'child_process';
 import util from 'util';
 import fs from 'fs';
-import ffmpegPath from 'ffmpeg-static';
-import ffprobe from 'ffprobe-static';
 
 const execFileAsync = util.promisify(execFile);
-const ffprobePath = ffprobe.path;
-
-if (!ffmpegPath || !ffprobePath) {
-  throw new Error('Bundled ffmpeg binaries are unavailable for this platform');
-}
+const ffmpegPath = process.env.FFMPEG_PATH || 'ffmpeg';
+const ffprobePath = process.env.FFPROBE_PATH || 'ffprobe';
 
 export interface AudioProbeResult {
   duration: number; // in seconds (rounded)
