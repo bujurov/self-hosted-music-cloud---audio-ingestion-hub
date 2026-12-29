@@ -57,7 +57,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
         {errorMsg && (
           <div className="p-3 rounded-lg bg-red-950/30 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -102,7 +102,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         ) : (
           <div className="p-4 rounded-lg bg-[#09090b] border border-[#27272a] flex items-center justify-between">
             <div className="flex items-center gap-3 min-w-0">
-              <FileAudio className="w-8 h-8 text-[#f27d26] flex-shrink-0" />
+              <FileAudio className="w-8 h-8 text-[#f27d26] shrink-0" />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-[#fafafa] truncate">{audioFile.name}</p>
                 <p className="text-xs text-[#52525b] font-mono">
@@ -202,11 +202,11 @@ export const UploadModal: React.FC<UploadModalProps> = ({
             </label>
             <div className="flex items-center gap-3">
               {coverPreview ? (
-                <div className="w-12 h-12 rounded-lg overflow-hidden border border-[#27272a] flex-shrink-0">
+                <div className="w-12 h-12 rounded-lg overflow-hidden border border-[#27272a] shrink-0">
                   <img src={coverPreview} alt="Cover" className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <div className="w-12 h-12 rounded-lg bg-[#09090b] border border-[#27272a] flex items-center justify-center text-[#52525b] flex-shrink-0">
+                <div className="w-12 h-12 rounded-lg bg-[#09090b] border border-[#27272a] flex items-center justify-center text-[#52525b] shrink-0">
                   <ImageIcon className="w-5 h-5" />
                 </div>
               )}

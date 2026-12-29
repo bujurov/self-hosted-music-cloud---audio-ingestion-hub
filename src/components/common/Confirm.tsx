@@ -15,7 +15,7 @@ export function Confirm({ open, title, message, confirmLabel = 'Confirm', cancel
   if (!open) return null;
   const Icon = tone === 'danger' ? AlertTriangle : Info;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
+    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
       <section role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" className="w-full max-w-md rounded-xl border border-[#27272a] bg-[#18181b] p-5 shadow-2xl">
         <div className="flex items-start gap-3">
           <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone === 'danger' ? 'bg-red-500/10 text-red-400' : 'bg-[#f27d26]/10 text-[#f27d26]'}`}><Icon className="h-4 w-4" /></span>

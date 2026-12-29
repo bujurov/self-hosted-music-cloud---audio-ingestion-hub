@@ -65,7 +65,7 @@ export function TrackRow({ track, index, isCurrent, isPlaying, isOfflineMode, of
                             'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80'
                           }
                           alt={track.title}
-                          className="w-10 h-10 rounded object-cover flex-shrink-0 bg-[#18181b] border border-[#27272a]"
+                          className="w-10 h-10 rounded object-cover shrink-0 bg-[#18181b] border border-[#27272a]"
                           referrerPolicy="no-referrer"
                         />
                         <div className="min-w-0">
@@ -79,7 +79,7 @@ export function TrackRow({ track, index, isCurrent, isPlaying, isOfflineMode, of
                               {track.title}
                             </span>
                             {track.favorite && (
-                              <Heart className="w-3.5 h-3.5 text-[#f27d26] fill-[#f27d26] flex-shrink-0" />
+                              <Heart className="w-3.5 h-3.5 text-[#f27d26] fill-[#f27d26] shrink-0" />
                             )}
                           </div>
                           <div className="mobile-track-details">
@@ -91,12 +91,12 @@ export function TrackRow({ track, index, isCurrent, isPlaying, isOfflineMode, of
                     </td>
 
                     {/* Artist */}
-                    <td className="py-3 px-4 text-[#a1a1aa] truncate max-w-[160px]">
+                    <td className="py-3 px-4 text-[#a1a1aa] truncate max-w-40">
                       {track.artist}
                     </td>
 
                     {/* Album */}
-                    <td className="py-3 px-4 hidden md:table-cell text-xs text-[#a1a1aa] italic truncate max-w-[180px]">
+                    <td className="py-3 px-4 hidden md:table-cell text-xs text-[#a1a1aa] italic truncate max-w-45">
                       {track.album || '—'}
                     </td>
 

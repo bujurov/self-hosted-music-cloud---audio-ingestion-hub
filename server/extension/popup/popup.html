@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>AuraCloud Ingestion</title>
+  <style>
+    body {
+      width: 330px;
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #090d16;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #38bdf8;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-ok { background: #064e3b; color: #34d399; }
+    .badge-err { background: #7f1d1d; color: #f87171; }
+    .quality-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      background: rgba(242, 125, 38, 0.15);
+      color: #f27d26;
+      border: 1px solid rgba(242, 125, 38, 0.3);
+      border-radius: 6px;
+      font-size: 11px;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+    input, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      margin-top: 4px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 12px;
+    }
+    button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      background: #0284c7;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #0369a1; }
+    .secondary-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      margin-top: 8px;
+    }
+    .secondary-btn:hover { background: #334155; }
+    #status-msg {
+      margin-top: 10px;
+      font-size: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h2><img src="AuraCloud.svg" alt="" width="28" height="28" style="vertical-align:middle"> AuraCloud Ingester</h2>
+  <div class="quality-badge">⚡ Full tracks at 320 kbps</div>
+
+  <div style="background: #1e293b; padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #334155;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+      <span style="font-weight: 600; font-size: 12px; color: #f8fafc;">Yandex Music:</span>
+      <span id="yandex-status" class="badge badge-err">Checking...</span>
+    </div>
+    <div style="font-size: 11px; color: #94a3b8; line-height: 1.4; margin-bottom: 8px;">
+      Sign in to Yandex to save full tracks at 320 kbps. Without sign-in, only 30-second previews are available.
+    </div>
+    <button id="auth-yandex-btn" style="margin-top: 0; background: #e11d48; padding: 8px; font-size: 12px;">🔑 Sign in to Yandex</button>
+    <div id="yandex-msg" style="margin-top: 6px; font-size: 11px; text-align: center;"></div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+    <span>Server status:</span>
+    <span id="server-status" class="badge badge-err">Checking...</span>
+  </div>
+
+  <label>Server URL</label>
+  <input type="text" id="serverUrl" placeholder="https://..." value="{{SERVER_URL}}">
+
+  <label>API Key (Bearer)</label>
+  <input type="password" id="apiKey" placeholder="mc_live_..." value="{{API_KEY}}">
+
+  <label for="preferredSource">Download source priority</label>
+  <select id="preferredSource">
+    <option value="auto">Auto (platform service first)</option>
+    <option value="soundcloud">SoundCloud first</option>
+    <option value="youtube">YouTube first</option>
+    <option value="vk">VK first</option>
+  </select>
+  <div style="font-size: 11px; color: #94a3b8; margin-top: 6px; line-height: 1.4;">
+    Used for Spotify, VK, and YouTube Music captures.
+  </div>
+
+  <button id="save-btn">Save settings</button>
+  <button id="capture-btn" class="secondary-btn">⚡ Save current track</button>
+  <div id="status-msg"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

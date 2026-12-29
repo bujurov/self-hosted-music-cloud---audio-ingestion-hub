@@ -164,7 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }}
                 className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-md text-xs text-[#a1a1aa] hover:text-white hover:bg-[#18181b] transition-colors text-left truncate"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#f27d26] flex-shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#f27d26] shrink-0" />
                 <span className="truncate">{pl.name}</span>
                 <span className="text-[10px] text-[#52525b] ml-auto font-mono">
                   {pl.trackIds.length}

@@ -12,6 +12,9 @@ interface PlaylistDetailProps {
 export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTracks, currentTrack, isPlaying, isOfflineMode, offlineCoverUrls, onSelectPlaylist, onPlayTrack, onSharePlaylist, onDeletePlaylist, onRemoveTrackFromPlaylist, onUpdatePlaylistCover }: PlaylistDetailProps) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [coverError, setCoverError] = useState('');
+  const playlistCoverUrl = activePlaylist.coverUrl?.startsWith('/uploads/covers/') || activePlaylist.coverUrl?.startsWith('blob:')
+    ? activePlaylist.coverUrl
+    : '/icons/AuraCloud.svg';
   const totalDuration = playlistTracks.reduce((total, track) => total + (track.duration || 0), 0);
   const formatDuration = (seconds: number) => [Math.floor(seconds / 60), Math.floor(seconds % 60)].map((part) => String(part).padStart(2, '0')).join(':');
       return (
@@ -26,41 +29,14 @@ export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTrack
 
         {/* Playlist Hero */}
         <div className="flex flex-col sm:flex-row items-center sm:items-end gap-6 bg-[#18181b] p-6 rounded-xl border border-[#27272a]">
-          <div className="w-44 h-44 rounded-lg overflow-hidden bg-[#09090b] border border-[#27272a] shadow-2xl flex-shrink-0">
+          <div className="w-44 h-44 rounded-lg overflow-hidden bg-[#09090b] border border-[#27272a] shadow-2xl shrink-0">
             <img
-              src={
-                (isOfflineMode
-                  ? activePlaylist.coverUrl?.startsWith('/uploads/covers/') || activePlaylist.coverUrl?.startsWith('blob:') ? activePlaylist.coverUrl : '/icons/AuraCloud.svg'
-                  : activePlaylist.coverUrl?.startsWith('/uploads/covers/') || activePlaylist.coverUrl?.startsWith('blob:') ? activePlaylist.coverUrl : '/icons/AuraCloud.svg')
-              }
+              src={playlistCoverUrl}
               alt={activePlaylist.name}
               className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
             />
           </div>
-          {!isOfflineMode && <div className="flex flex-col items-center gap-2">
-            <label className="px-3 py-2 rounded-md bg-[#27272a] hover:bg-[#3f3f46] text-[#fafafa] font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer">
-              <ImagePlus className="w-4 h-4" />
-              Set cover
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                className="sr-only"
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = '';
-                  if (!file) return;
-                  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-                    setCoverError('Choose a JPEG, PNG, or WebP image.');
-                    return;
-                  }
-                  setCoverError('');
-                  onUpdatePlaylistCover(activePlaylist.id, file);
-                }}
-              />
-            </label>
-            {coverError && <span role="status" className="text-[10px] text-red-400">{coverError}</span>}
-          </div>}
           <div className="space-y-2 text-center sm:text-left flex-1">
             <span className="text-[10px] uppercase tracking-widest font-bold text-[#f27d26]">
               Playlist
@@ -93,6 +69,29 @@ export function PlaylistDetail({ playlist: activePlaylist, tracks: playlistTrack
                 <Share2 className="w-4 h-4" />
                 Share
               </button>}
+              {!isOfflineMode && <div className="flex flex-col items-center gap-2">
+                <label className="px-3 py-2 rounded-md bg-[#27272a] hover:bg-[#3f3f46] text-[#fafafa] font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer">
+                  <ImagePlus className="w-4 h-4" />
+                  Set cover
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                    className="sr-only"
+                    onChange={(event) => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = '';
+                      if (!file) return;
+                      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                        setCoverError('Choose a JPEG, PNG, or WebP image.');
+                        return;
+                      }
+                      setCoverError('');
+                      onUpdatePlaylistCover(activePlaylist.id, file);
+                    }}
+                  />
+                </label>
+                {coverError && <span role="status" className="text-[10px] text-red-400">{coverError}</span>}
+              </div>}
               {!isOfflineMode && <button
                 onClick={() => {
                   setIsDeleteConfirmOpen(true);

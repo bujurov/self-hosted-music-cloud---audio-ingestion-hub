@@ -108,7 +108,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
       {/* Track Info (Left - 1/3 width) */}
       <div className="flex items-center gap-4 w-1/3 min-w-0">
-        <div className="relative w-14 h-14 rounded-md overflow-hidden flex-shrink-0 bg-[#18181b] border border-[#27272a] shadow-lg">
+        <div className="relative w-14 h-14 rounded-md overflow-hidden shrink-0 bg-[#18181b] border border-[#27272a] shadow-lg">
           <img
             src={
               currentTrack.coverUrl ||
@@ -137,7 +137,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
             >
               {currentTrack.title}
             </h4>
-            <span className="text-[10px] text-[#f27d26] border border-[#f27d26]/30 px-1 rounded uppercase font-bold flex-shrink-0">
+            <span className="text-[10px] text-[#f27d26] border border-[#f27d26]/30 px-1 rounded uppercase font-bold shrink-0">
               {currentTrack.format}
             </span>
           </div>
@@ -281,7 +281,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           </button>
 
           {showSpeedMenu && (
-            <div className="absolute bottom-9 right-0 bg-[#18181b] border border-[#27272a] rounded-lg shadow-xl p-1 z-50 flex flex-col min-w-[70px]">
+            <div className="absolute bottom-9 right-0 bg-[#18181b] border border-[#27272a] rounded-lg shadow-xl p-1 z-50 flex flex-col min-w-17.5">
               {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
                 <button
                   key={rate}
