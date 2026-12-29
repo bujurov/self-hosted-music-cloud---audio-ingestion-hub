@@ -137,7 +137,9 @@ To change the host port, edit the left side of `3000:3000` in `docker-compose.ym
 
 ## Browser extension
 
-The repository includes an experimental Chromium extension that integrates with the AuraCloud library. Its capture and source matching behavior can be unreliable and may change. See the note at the end of this README before using it.
+The repository includes an experimental Chromium extension that integrates with the AuraCloud library. Its capture and source matching behavior can be unreliable and may change.
+
+> **Note:** The browser extension is experimental and works unreliably. We oppose downloading from music platforms in ways that violate their Terms of Service. Users are responsible for their actions and potential legal consequences. We do not support unauthorized downloading of copyrighted material and take no responsibility for user actions.
 
 ---
 
@@ -263,10 +265,6 @@ docker compose down
 В репозитории есть экспериментальное расширение для Chromium, интегрированное с AuraCloud. Перехват и подбор источников могут работать нестабильно и поведение может меняться. Перед использованием прочитайте примечание в конце README.
 
 ---
-
-## Extension notice
-
-> **Note:** The browser extension is experimental and works unreliably. We oppose downloading from music platforms in ways that violate their Terms of Service. Users are responsible for their actions and potential legal consequences. We do not support unauthorized downloading of copyrighted material and take no responsibility for user actions.
 
 ## Примечание о расширении
 
