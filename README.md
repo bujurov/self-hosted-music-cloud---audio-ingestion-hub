@@ -266,8 +266,8 @@ docker compose down
 
 ## Extension notice
 
-**Note:** The browser extension is experimental and works unreliably. We oppose downloading from music platforms in ways that violate their Terms of Service. Users are responsible for their actions and potential legal consequences. We do not support unauthorized downloading of copyrighted material and take no responsibility for user actions.
+> **Note:** The browser extension is experimental and works unreliably. We oppose downloading from music platforms in ways that violate their Terms of Service. Users are responsible for their actions and potential legal consequences. We do not support unauthorized downloading of copyrighted material and take no responsibility for user actions.
 
 ## Примечание о расширении
 
-**Примечание:** Расширение экспериментальное и работает нестабильно. Мы против скачивания с музыкальных площадок в нарушение их условий использования. Пользователи несут ответственность за свои действия и возможные правовые последствия. Мы не поддерживаем несанкционированное скачивание материалов, защищённых авторским правом.
+> **Примечание:** Расширение экспериментальное и работает нестабильно. Мы против скачивания с музыкальных площадок в нарушение их условий использования. Пользователи несут ответственность за свои действия и возможные правовые последствия. Мы не поддерживаем несанкционированное скачивание материалов, защищённых авторским правом.
