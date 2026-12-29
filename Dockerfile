@@ -1,4 +1,6 @@
-FROM oven/bun:1.2.10 AS build
+FROM oven/bun:1.5.0 AS build
+
+ENV BUN_CONFIG_HTTP_RETRY_COUNT=5
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl \
