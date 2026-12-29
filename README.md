@@ -1,5 +1,7 @@
 # AuraCloud Music Hub
 
+![AuraCloud app icon](public/icons/AuraCloud-128.png)
+
 [Русская версия](#auracloud-music-hub-русская-версия)
 
 AuraCloud is a self-hosted music library for organizing and streaming your audio collection in a private web app. It includes a React interface, a Node.js API, and a SQLite database. Audio files and artwork are stored on your server.
@@ -15,13 +17,29 @@ AuraCloud is a self-hosted music library for organizing and streaming your audio
 
 ## Screenshots
 
-| Library | Albums | Artists |
-| --- | --- | --- |
-| ![All tracks](docs/all-tracks.jpg) | ![Albums](docs/albums.jpg) | ![Artists](docs/artists.jpg) |
+### Library
 
-| Playlists | Share a track | Share a playlist |
-| --- | --- | --- |
-| ![Playlists](docs/playlists.jpg) | ![Track sharing](docs/share-track.jpg) | ![Playlist sharing](docs/share-playlist.jpg) |
+![All tracks](docs/all-tracks.jpg)
+
+### Albums
+
+![Albums](docs/albums.jpg)
+
+### Artists
+
+![Artists](docs/artists.jpg)
+
+### Playlists
+
+![Playlists](docs/playlists.jpg)
+
+### Share a track
+
+![Track sharing](docs/share-track.jpg)
+
+### Share a playlist
+
+![Playlist sharing](docs/share-playlist.jpg)
 
 ## Requirements
 
@@ -62,8 +80,8 @@ AuraCloud is a self-hosted music library for organizing and streaming your audio
 ## Run locally
 
 ```bash
-git clone <your-repository-url>
-cd <repository-directory>
+git clone https://github.com/bujurov/self-hosted-music-cloud---audio-ingestion-hub
+cd self-hosted-music-cloud---audio-ingestion-hub
 bun install
 ```
 
@@ -185,8 +203,8 @@ AuraCloud — это музыкальная библиотека для собс
 ## Локальный запуск
 
 ```bash
-git clone <адрес-вашего-репозитория>
-cd <папка-репозитория>
+git clone https://github.com/bujurov/self-hosted-music-cloud---audio-ingestion-hub
+cd self-hosted-music-cloud---audio-ingestion-hub
 bun install
 ```
 
